@@ -176,10 +176,7 @@ type Transition = { id: number; clip: number; to: number };
 type WirePaths = {
   w: number;
   h: number;
-  black: string;
-  cyan: string;
-  merged: string;
-  junction: { x: number; y: number };
+  wire: string;
   plug: { x: number; y: number; w: number; h: number };
 };
 
@@ -221,45 +218,23 @@ function buildWirePaths(plugLeft: number, plugTop: number, layout: WireLayout): 
   const { tvRight, tvTop, rootW, rootH, plugW, plugH } = layout;
   const centerX = plugLeft + plugW / 2;
   const plugBottom = plugTop + plugH;
-  const laneCyan = tvRight + 22;
-  const laneBlack = tvRight + 36;
-  const mergeX = laneBlack + 16;
-  const mergeY = plugBottom + 28;
-  const exitCyan = tvTop + 28;
-  const exitBlack = tvTop + 42;
+  const lane = tvRight + 26;
+  const runY = plugBottom + 28;
+  const exitY = tvTop + 34;
   const radius = 6;
   return {
     w: rootW,
     h: rootH,
-    cyan: routedPath(
+    wire: routedPath(
       [
-        [tvRight - 4, exitCyan],
-        [laneCyan, exitCyan],
-        [laneCyan, mergeY - 3],
-        [mergeX, mergeY - 3],
-        [mergeX, mergeY],
-      ],
-      radius,
-    ),
-    black: routedPath(
-      [
-        [tvRight - 4, exitBlack],
-        [laneBlack, exitBlack],
-        [laneBlack, mergeY + 3],
-        [mergeX, mergeY + 3],
-        [mergeX, mergeY],
-      ],
-      radius,
-    ),
-    merged: routedPath(
-      [
-        [mergeX, mergeY],
-        [centerX, mergeY],
+        [tvRight - 4, exitY],
+        [lane, exitY],
+        [lane, runY],
+        [centerX, runY],
         [centerX, plugBottom - 1],
       ],
       radius,
     ),
-    junction: { x: mergeX, y: mergeY },
     plug: { x: plugLeft, y: plugTop, w: plugW, h: plugH },
   };
 }
@@ -474,12 +449,12 @@ function AboutContact() {
             target={link.href.startsWith("mailto:") ? undefined : "_blank"}
             rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}
-            className="inline-flex max-w-full items-center gap-2.5 rounded-[6px] border-2 border-ink/60 bg-ink/10 px-3 py-1.5 text-ink transition-colors hover:bg-ink/20 sm:px-4"
+            className="inline-flex max-w-full items-center gap-2 rounded-[6px] border-2 border-ink/60 bg-ink/10 px-2.5 py-1.5 text-ink transition-colors hover:bg-ink/20 sm:gap-2.5 sm:px-4"
           >
-            <span className="mono-label w-[4.4rem] text-right font-bold uppercase tracking-[0.08em] text-ink/70">
+            <span className="mono-label w-16 text-right font-bold uppercase tracking-[0.04em] text-ink/70">
               {link.label}
             </span>
-            <span className="break-all font-mono text-[0.72rem] font-bold tracking-[0.01em] sm:text-[0.88rem]">
+            <span className="break-all font-mono text-[0.68rem] font-bold tracking-[0.01em] sm:text-[0.88rem]">
               {link.value}
             </span>
           </a>
@@ -898,11 +873,13 @@ export default function CrtMock() {
       if (el) ro.observe(el);
     }
     window.addEventListener("resize", measure);
+    rootRef.current?.addEventListener("scroll", measure, { passive: true });
     return () => {
       cancelAnimationFrame(raf);
       window.clearTimeout(settle);
       ro.disconnect();
       window.removeEventListener("resize", measure);
+      rootRef.current?.removeEventListener("scroll", measure);
     };
   }, [plugOutlet, plugFree]);
 
@@ -969,30 +946,30 @@ export default function CrtMock() {
   return (
     <div
       ref={rootRef}
-      className="fixed inset-0 z-[100] flex select-none flex-col overflow-y-auto bg-ink text-text"
+      className="crt-root fixed inset-0 z-[100] flex select-none flex-col overflow-y-auto bg-ink text-text"
     >
       {/* ambient room glow from the current channel; fades out when the tv is off or broken */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-500"
+        className="pointer-events-none fixed inset-0 z-0 transition-opacity duration-500"
         style={{
           opacity: on && !broken ? 1 : 0,
           background: `radial-gradient(58% 52% at 50% 54%, color-mix(in srgb, ${accent} 32%, transparent) 0%, color-mix(in srgb, ${accent} 12%, transparent) 42%, transparent 74%), radial-gradient(90% 85% at 50% 50%, color-mix(in srgb, ${accent} 8%, transparent) 0%, transparent 70%)`,
         }}
       />
 
-      <header className="relative z-20 flex shrink-0 justify-end px-4 pt-5 sm:px-8">
+      <header className="relative z-20 flex shrink-0 justify-end px-3 pt-5 sm:px-8">
         <nav
           ref={cordRef}
           aria-label="site"
-          className="ml-auto flex items-center gap-1.5 rounded-[0.75rem] border border-line bg-[linear-gradient(180deg,#2c3542_0%,#1a212b_45%,#0e131a_100%)] p-1.5 shadow-[0_3px_0_#04070a,0_16px_34px_-14px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.14),inset_0_-2px_4px_rgba(0,0,0,.5)]"
+          className="ml-auto flex items-center gap-1 rounded-[0.75rem] border border-line bg-[linear-gradient(180deg,#2c3542_0%,#1a212b_45%,#0e131a_100%)] p-1 shadow-[0_3px_0_#04070a,0_16px_34px_-14px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.14),inset_0_-2px_4px_rgba(0,0,0,.5)] sm:gap-1.5 sm:p-1.5"
         >
           {OUTLETS.map((item, i) => {
             const blocked = item.key === "friends";
             return (
               <div
                 key={item.key}
-                className={`group relative flex flex-col items-center gap-1 rounded-[0.45rem] px-1.5 pb-1 pt-0.5 transition-colors hover:bg-white/[0.06] sm:px-2.5 ${
+                className={`group relative flex flex-col items-center gap-1 rounded-[0.45rem] px-1 pb-1 pt-0.5 transition-colors hover:bg-white/[0.06] sm:px-2.5 ${
                   blocked ? "cursor-not-allowed" : ""
                 }`}
               >
@@ -1070,41 +1047,29 @@ export default function CrtMock() {
           viewBox={`0 0 ${wires.w} ${wires.h}`}
           preserveAspectRatio="none"
           fill="none"
-          className="pointer-events-none absolute inset-0 z-0 h-full w-full"
+          className="pointer-events-none fixed inset-0 z-0 h-full w-full"
         >
-          <path d={wires.black} stroke="#3c4a5c" strokeWidth="5.5" strokeLinecap="round" />
-          <path d={wires.black} stroke="#05080c" strokeWidth="4.2" strokeLinecap="round" />
           <path
-            d={wires.black}
-            stroke="#5d6f84"
-            strokeWidth="0.9"
+            d={wires.wire}
+            stroke="var(--color-cyan)"
+            strokeWidth="3.4"
             strokeLinecap="round"
-            strokeOpacity="0.7"
+            strokeLinejoin="round"
+            style={{
+              filter: plugged
+                ? "drop-shadow(0 0 2px rgba(34,211,238,.95)) drop-shadow(0 0 7px rgba(34,211,238,.55))"
+                : "none",
+              opacity: plugged ? 1 : 0.78,
+              transition: "opacity 200ms ease, filter 200ms ease",
+            }}
           />
-          <path d={wires.cyan} stroke="var(--color-cyan)" strokeWidth="3.2" strokeLinecap="round" />
-          <path d={wires.cyan} stroke="rgba(255,255,255,.35)" strokeWidth="0.9" strokeLinecap="round" />
-          {/* merged two-tone cable into the plug */}
-          <path d={wires.merged} stroke="#2d3846" strokeWidth="6.5" strokeLinecap="round" />
-          <path d={wires.merged} stroke="#05080c" strokeWidth="5.2" strokeLinecap="round" />
-          <path d={wires.merged} stroke="var(--color-cyan)" strokeWidth="2.1" strokeLinecap="round" />
-          <path d={wires.merged} stroke="rgba(255,255,255,.35)" strokeWidth="0.7" strokeLinecap="round" />
-          <rect
-            x={wires.junction.x - 4.5}
-            y={wires.junction.y - 7}
-            width="9"
-            height="14"
-            rx="3"
-            fill="#0d131a"
-            stroke="#48566a"
-            strokeWidth="1"
-          />
-          <rect
-            x={wires.junction.x - 3}
-            y={wires.junction.y - 3.5}
-            width="1.2"
-            height="7"
-            rx="0.6"
-            fill="rgba(255,255,255,.14)"
+          <path
+            d={wires.wire}
+            stroke="rgba(255,255,255,.32)"
+            strokeWidth="0.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={{ opacity: plugged ? 0.75 : 0.35 }}
           />
         </svg>
       ) : null}
@@ -1122,7 +1087,7 @@ export default function CrtMock() {
           onPointerCancel={(e) => finishPlugDrag(e, true)}
           aria-label={plugged ? "drag to another outlet, or click to unplug" : "plug in the tv"}
           title={plugged ? "drag to move, click to unplug" : "click to plug in"}
-          className="absolute z-30 touch-none cursor-grab border-0 bg-transparent p-0 transition-[filter] duration-150 hover:brightness-110 active:cursor-grabbing"
+          className="fixed z-30 touch-none cursor-grab border-0 bg-transparent p-0 transition-[filter] duration-150 hover:brightness-110 active:cursor-grabbing"
           style={{
             left: wires.plug.x,
             top: wires.plug.y,
@@ -1243,6 +1208,17 @@ export default function CrtMock() {
               title="slap it"
               className="relative aspect-[4/3] cursor-pointer overflow-hidden rounded-[1.5rem] border-[5px] border-[#04070a] bg-[radial-gradient(120%_120%_at_50%_38%,#0d141c_0%,#070b10_68%,#030508_100%)] shadow-[inset_0_0_60px_18px_rgba(0,0,0,.75)] [container-type:inline-size] animate-[mock-crt-on_.7s_ease-out_both] sm:rounded-[1.9rem] sm:border-[7px]"
             >
+              {photo && on && !broken ? (
+                <>
+                  <img
+                    src={photo.src}
+                    alt={photo.alt}
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.55)_0%,transparent_30%,transparent_68%,rgba(0,0,0,.62)_100%)]" />
+                </>
+              ) : null}
+
               {/* picture: starting channel stays up until the glitch clip ends */}
               <div
                 key={`${source}-${channel}-${channelEpoch}`}
@@ -1251,23 +1227,12 @@ export default function CrtMock() {
                 } ${on && !broken ? "" : "hidden"}`}
                 style={
                   source === "gallery"
-                    ? { background: "#04070a" }
+                    ? { background: "transparent" }
                     : {
                         background: `radial-gradient(120% 120% at 50% 38%, color-mix(in srgb, ${accent} 88%, white) 0%, ${accent} 55%, color-mix(in srgb, ${accent} 76%, black) 100%)`,
                       }
                 }
               >
-                {photo ? (
-                  <>
-                    <img
-                      src={photo.src}
-                      alt={photo.alt}
-                      className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-                    />
-                    <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.55)_0%,transparent_30%,transparent_68%,rgba(0,0,0,.62)_100%)]" />
-                  </>
-                ) : null}
-
                 <div
                   className={`relative z-10 flex items-center justify-between font-mono text-[0.6rem] font-bold uppercase tracking-[0.16em] sm:text-[0.72rem] ${
                     photo ? "text-white" : ""

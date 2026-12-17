@@ -417,3 +417,9 @@ body:has(.home-stage) footer {
     animation-iteration-count: infinite !important;
   }
 }
+
+/* the CRT homepage owns the whole viewport; hide the legacy site chrome behind it */
+body:has(.crt-root) > div > header,
+body:has(.crt-root) > div > footer {
+  display: none;
+}
