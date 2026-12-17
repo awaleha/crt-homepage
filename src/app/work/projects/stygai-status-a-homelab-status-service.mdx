@@ -1,0 +1,131 @@
+---
+title: "stygai-status: a homelab status service"
+publishedAt: "2026-11-18"
+summary: "one Go service answering the questions that matter about a home server: containers up? hardware healthy? when did the last ZFS scrub run? failures page the phone via Healthchecks → ntfy."
+status: "production"
+stack: ["go", "docker", "zfs", "tailscale", "ntfy"]
+---
+
+## overview
+
+the home server sits in a corner of the house with no monitor attached. "is the box okay?"
+used to mean an ssh session and a handful of commands. stygai-status is the answer: one Go
+service that turns the machine's own internals into a tiny JSON API, so a dashboard shows
+container health, hardware state, ZFS pool status, and backup freshness at a glance.
+failures reach the phone as push notifications.
+
+it was written as a deliberate Go learning project and has run in production since day one.
+stdlib-first, with `gopsutil` as the one heavyweight dependency.
+
+<figure class="diagram">
+<svg viewBox="0 0 700 430" xmlns="http://www.w3.org/2000/svg" fontFamily="JetBrains Mono, monospace" fontSize="11">
+  <defs>
+    <marker id="ss-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1f2937"/>
+    </marker>
+    <marker id="ss-a-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#22d3ee"/>
+    </marker>
+    <marker id="ss-a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#f87171"/>
+    </marker>
+  </defs>
+
+  <rect x="20" y="20" width="200" height="170" fill="none" stroke="#1f2937" strokeDasharray="4 4" rx="4"/>
+  <text x="30" y="36" fill="#8b98ab" fontSize="9.5" letterSpacing="1">tailscale tailnet</text>
+
+  <rect x="40" y="55" width="160" height="44" fill="#0a0e14" stroke="#1f2937" rx="3"/>
+  <text x="52" y="74" fill="#e6edf3">oldtown</text>
+  <text x="52" y="88" fill="#8b98ab" fontSize="9.5">restic wrapper</text>
+  <rect x="40" y="125" width="160" height="44" fill="#0a0e14" stroke="#1f2937" rx="3"/>
+  <text x="52" y="144" fill="#e6edf3">phone</text>
+  <text x="52" y="158" fill="#8b98ab" fontSize="9.5">ntfy app</text>
+
+  <rect x="280" y="80" width="130" height="56" fill="#0a0e14" stroke="#1f2937" rx="3"/>
+  <text x="292" y="104" fill="#e6edf3">traefik</text>
+  <text x="292" y="120" fill="#8b98ab" fontSize="9.5">tailnet only</text>
+
+  <rect x="470" y="30" width="150" height="50" fill="#0a0e14" stroke="#1f2937" rx="3"/>
+  <text x="482" y="52" fill="#e6edf3">healthchecks</text>
+  <text x="482" y="68" fill="#8b98ab" fontSize="9.5">/hc</text>
+  <rect x="470" y="120" width="150" height="50" fill="#0a0e14" stroke="#1f2937" rx="3"/>
+  <text x="482" y="142" fill="#e6edf3">ntfy</text>
+  <text x="482" y="158" fill="#8b98ab" fontSize="9.5">/ntfy</text>
+
+  <rect x="40" y="240" width="150" height="40" fill="#0a0e14" stroke="#1f2937" rx="3"/>
+  <text x="52" y="264" fill="#e6edf3">cron scripts</text>
+
+  <rect x="280" y="250" width="140" height="60" fill="#0a0e14" stroke="#22d3ee" rx="3"/>
+  <text x="292" y="274" fill="#e6edf3">stygai-status</text>
+  <text x="292" y="290" fill="#8b98ab" fontSize="9.5">internal network only</text>
+
+  <rect x="470" y="250" width="150" height="50" fill="#0a0e14" stroke="#1f2937" rx="3"/>
+  <text x="482" y="272" fill="#e6edf3">homepage</text>
+  <text x="482" y="288" fill="#8b98ab" fontSize="9.5">dashboard</text>
+
+  <rect x="40" y="370" width="110" height="40" fill="#0a0e14" stroke="#1f2937" rx="3"/>
+  <text x="52" y="394" fill="#e6edf3">zpool list</text>
+  <rect x="170" y="370" width="110" height="40" fill="#0a0e14" stroke="#1f2937" rx="3"/>
+  <text x="182" y="394" fill="#e6edf3">gopsutil</text>
+  <rect x="300" y="370" width="110" height="40" fill="#0a0e14" stroke="#1f2937" rx="3"/>
+  <text x="312" y="394" fill="#e6edf3">docker sock</text>
+  <rect x="430" y="370" width="110" height="40" fill="#0a0e14" stroke="#1f2937" rx="3"/>
+  <text x="442" y="394" fill="#e6edf3">hc api (ro)</text>
+
+  <path d="M200 77 H280" stroke="#1f2937" marker-end="url(#ss-a)"/>
+  <path d="M200 147 H280" stroke="#1f2937" marker-end="url(#ss-a)"/>
+  <path d="M410 95 C 440 95 440 55 470 55" stroke="#1f2937" fill="none" marker-end="url(#ss-a)"/>
+  <path d="M410 133 C 440 133 440 145 470 145" stroke="#1f2937" fill="none" marker-end="url(#ss-a)"/>
+  <path d="M545 80 V120" stroke="#f87171" marker-end="url(#ss-a-red)"/>
+  <text x="552" y="104" fill="#f87171" fontSize="9.5">alert</text>
+  <path d="M115 240 C 115 200 350 55 470 55" stroke="#1f2937" fill="none" marker-end="url(#ss-a)"/>
+  <text x="180" y="215" fill="#8b98ab" fontSize="9.5">ping /start /exit</text>
+  <path d="M470 275 H420" stroke="#22d3ee" marker-end="url(#ss-a-cyan)"/>
+  <text x="420" y="268" fill="#22d3ee" fontSize="9.5">customapi</text>
+  <path d="M95 370 C 95 340 350 330 350 310" stroke="#1f2937" fill="none" marker-end="url(#ss-a)"/>
+  <path d="M225 370 C 225 340 350 330 350 310" stroke="#1f2937" fill="none" marker-end="url(#ss-a)"/>
+  <path d="M355 370 C 355 340 350 330 350 310" stroke="#1f2937" fill="none" marker-end="url(#ss-a)"/>
+  <path d="M485 370 C 485 340 350 330 350 310" stroke="#1f2937" fill="none" marker-end="url(#ss-a)"/>
+
+  <text x="280" y="76" fill="#8b98ab" fontSize="9.5" letterSpacing="1">https · sni routing</text>
+  <text x="280" y="338" fill="#8b98ab" fontSize="9.5" letterSpacing="1">docker network · no host ports</text>
+</svg>
+<figcaption>how a failure becomes a notification: services ping healthchecks, healthchecks alerts ntfy, ntfy pushes to the phone</figcaption>
+</figure>
+
+## the instruments
+
+| endpoint | what it reports |
+|---|---|
+| `GET /api/v1/system` | cpu, memory, disks, load average, uptime |
+| `GET /api/v1/zfs` | the pool: health, size, last and next scrub |
+| `GET /api/v1/docker` | every container with its running state and healthcheck |
+| `GET /api/v1/backups` | last run of the oldtown restic check, straight from the Healthchecks API |
+| `GET /healthz` | liveness, used by Docker's healthcheck |
+
+## design decisions
+
+- **tailnet-only, no host ports.** the API publishes no ports on the host: it lives on the
+  internal Docker network and the dashboard fetches it server-side. access control is the
+  tailnet plus the network boundary.
+- **read-only everything.** `/proc`, `/sys`, and the Docker socket are mounted read-only;
+  `/dev/zfs` is passed through for pool queries; Healthchecks uses a read-only API key.
+- **stdlib-first.** `gopsutil` is the only heavyweight dependency: HTTP, JSON, and flags
+  are all standard library.
+- **two small binaries.** `stygai-status` serves the API; `notify` is a one-shot CLI for
+  scripts, so cron jobs can push a message without speaking JSON.
+- **self-policing container.** the Docker healthcheck pings the binary itself, so Docker
+  knows the service is unhealthy before the dashboard does.
+- **ci from the first commit.** GitHub Actions runs the test suite on every push.
+
+## what i learned
+
+this was my first real Go service, and the structure it forced was the biggest lesson:
+small internal packages (`zfs`, `system`, `docker`, `healthchecks`, `notifier`) with a test
+per package made the code easy to grow without rewriting. interfaces earned their keep too.
+the notifier and the Healthchecks client are simple enough to fake, which made the test
+suite fast and the alerting path trustworthy enough to depend on for real.
+
+## links
+
+- [github.com/awaleha/stygai-status](https://github.com/awaleha/stygai-status)

@@ -1,0 +1,19 @@
+/* Adapted from React Bits CardSwap (MIT) for the vertical depth stack. */
+.card-swap-container {
+  position: relative;
+  width: 100%;
+  perspective: 900px;
+  overflow: visible;
+}
+
+.card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  transform-origin: center center;
+  backface-visibility: hidden;
+  will-change: transform, filter, opacity;
+}
