@@ -6,31 +6,37 @@ Live at [awalehassan.com](https://awalehassan.com).
 
 ## Stack
 
-- **Next.js 16** (app router, `output: "export"`) + **Tailwind CSS v4** + **Motion**
+- **Next.js 16** (app router, `output: "export"`) + **Tailwind CSS v4**
 - Type: Space Grotesk (display) / Geist (body) / JetBrains Mono (machine data only)
 - Case studies: MDX via `next-mdx-remote`, with inline SVG diagrams
-- No component library — the design system is ~200 lines of tokens in `src/app/globals.css`
+- No component library; design tokens live in `src/app/globals.css`
 
-## The status strip
+## The homepage
 
-The hero strip reports real system facts from
-[stygai-status](https://github.com/awaleha/stygai-status):
+The root is a CRT tv in the machine room. The tv starts unplugged; drag or click the
+plug into a surge-protector outlet to tune in:
 
-- **in dev** — `/api/status` proxies live to the API on the docker network, so the
-  preview shows live data (`source: "live"`)
-- **in the static export** — `/api/status` is force-static: it bakes a fresh snapshot
-  at build time, falling back to the committed `public/status.json`
+- **home** - system stories (sample data in `src/lib/mock-stories.ts`)
+- **work** - one channel per project, 3 screens per project, with case-study links
+- **about** - scrolling about/skills, resume, contact
+- **friends** - taped off, keep out
+- **gallery** - one photo per channel
 
-`public/status.json` is refreshed by hand:
+Keyboard: `1`-`5` switch outlets, `s` slaps the tv, `space` / arrows change channel or
+stat, `m` mutes sound.
+
+## Resume
+
+`public/resume.html` is generated from career-ops (`~/career-ops/cv.md`,
+`config/profile.yml`, and the Machine Room CV template):
 
 ```sh
-docker exec site-dev node scripts/fetch-status.mjs
+npm run resume
 ```
 
 ## Development
 
-No node on the host — everything runs in the dev container (also gives it the
-docker network for the live status proxy):
+No node on the host - everything runs in the dev container:
 
 ```sh
 docker run -d --name site-dev --network traefik_proxy \
@@ -46,11 +52,10 @@ the tailnet URL it prints.
 ## Build
 
 ```sh
-docker exec site-dev sh -c "npm run build && rm -rf /app/.next /app/out"
+docker exec site-dev sh -c "npm run build"
 ```
 
-Content lives in `src/resources/content.ts` (copy, nav, projects, gallery, /uses)
-and `src/app/work/projects/*.mdx` (case studies).
+Content lives in `src/resources/content.ts` and `src/app/work/projects/*.mdx`.
 
 ## License
 

@@ -199,46 +199,6 @@
   }
 }
 
-/* homepage: fill the space between the top bar and footer, center the hero + stories */
-main:has(> .home-stage) {
-  display: flex;
-  flex-direction: column;
-}
-.home-stage {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 3rem;
-  padding-block: 2rem;
-}
-@media (min-width: 768px) {
-  .home-stage {
-    gap: 4rem;
-  }
-}
-body:has(.home-stage) footer {
-  margin-top: 0;
-}
-
-/* hero entrance — the one orchestrated load moment */
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.rise {
-  animation: rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.rise-2 {
-  animation: rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -249,7 +209,7 @@ body:has(.home-stage) footer {
   }
 }
 
-/* homepage mocks */
+/* CRT homepage */
 @font-face {
   font-family: "Caveat";
   src: url("/mock/fonts/caveat-700.woff2") format("woff2");
@@ -265,81 +225,6 @@ body:has(.home-stage) footer {
   to {
     opacity: 1;
     transform: none;
-  }
-}
-@keyframes mock-progress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-@keyframes mock-marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-@keyframes mock-static {
-  0% {
-    opacity: 0;
-    background-position: 0 0;
-  }
-  18% {
-    opacity: 0.85;
-    background-position: 20px 12px;
-  }
-  45% {
-    opacity: 0.55;
-    background-position: 40px 24px;
-  }
-  100% {
-    opacity: 0;
-    background-position: 60px 40px;
-  }
-}
-@keyframes mock-crt-switch {
-  0% {
-    transform: none;
-    filter: brightness(1);
-  }
-  18% {
-    transform: scaleY(0.01) scaleX(1.06);
-    filter: brightness(6) saturate(0.4);
-  }
-  34% {
-    transform: scaleY(0.01) scaleX(1.02) translateX(1.5%);
-    filter: brightness(6) saturate(0.4);
-  }
-  44% {
-    transform: scaleY(1.12) scaleX(0.98);
-    filter: brightness(1.7);
-  }
-  58% {
-    transform: scaleY(0.92) translateX(-0.6%) skewX(0.6deg);
-    filter: brightness(1.15);
-  }
-  70% {
-    transform: scaleY(1.05) translateX(0.4%);
-    filter: brightness(1);
-  }
-  82% {
-    transform: scaleY(0.98);
-  }
-  100% {
-    transform: none;
-    filter: brightness(1);
-  }
-}
-@keyframes mock-roll {
-  from {
-    transform: translateY(-120%);
-  }
-  to {
-    transform: translateY(680%);
   }
 }
 @keyframes mock-crt-on {
@@ -407,6 +292,54 @@ body:has(.home-stage) footer {
   100% {
     opacity: 0;
     transform: translate(var(--dx, 20px), var(--dy, -160px)) scale(2.4);
+  }
+}
+
+@keyframes crt-hint {
+  0%,
+  100% {
+    opacity: 0.16;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.05);
+  }
+}
+@keyframes crt-tape-wiggle {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  20% {
+    transform: translate(-50%, -50%) rotate(-7deg);
+  }
+  40% {
+    transform: translate(-50%, -50%) rotate(6deg);
+  }
+  60% {
+    transform: translate(-50%, -50%) rotate(-4deg);
+  }
+  80% {
+    transform: translate(-50%, -50%) rotate(3deg);
+  }
+}
+.crt-hint {
+  background: radial-gradient(
+    closest-side,
+    rgba(34, 211, 238, 0.55),
+    rgba(34, 211, 238, 0.18) 58%,
+    transparent 100%
+  );
+  animation: crt-hint 3.4s ease-in-out infinite;
+}
+.crt-root :where(button, a, [role="button"]):focus-visible {
+  outline: 2px solid var(--color-cyan);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .crt-hint {
+    opacity: 0.18;
   }
 }
 

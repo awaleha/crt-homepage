@@ -9,7 +9,7 @@ export default function sitemap() {
     lastModified: (post.metadata.publishedAt as string) ?? new Date().toISOString().split("T")[0],
   }));
 
-  const routes = ["", "/about", "/work", "/gallery", "/uses", "/friends"].map((route) => ({
+  const routes = ["", "/resume.html", "/work"].map((route) => ({
     url: `${site.baseURL}${route}`,
     lastModified: new Date().toISOString().split("T")[0],
   }));
