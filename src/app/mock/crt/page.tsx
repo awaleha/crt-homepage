@@ -464,6 +464,82 @@ function AboutContact() {
   );
 }
 
+function StickyNote({ color, compact = false }: { color: string; compact?: boolean }) {
+  const hand = {
+    fontFamily: "'Caveat', 'Segoe Print', 'Bradley Hand', cursive",
+    textShadow: "0 0 0.6px rgba(185,28,28,.6)",
+  };
+  return (
+    <div className={`select-none -rotate-[5deg] ${compact ? "w-32" : "w-44"}`}>
+      <div
+        className="relative"
+        style={{
+          filter:
+            "drop-shadow(0 18px 24px rgba(0,0,0,.6)) drop-shadow(0 3px 4px rgba(0,0,0,.35))",
+        }}
+      >
+        <div
+          className={`relative ${compact ? "p-2.5 pb-6" : "p-4 pb-9"}`}
+          style={{
+            clipPath:
+              "polygon(0% 1.6%, 9% 0.2%, 23% 1.4%, 39% 0.3%, 55% 1.5%, 72% 0.4%, 88% 1.6%, 100% 0.7%, 99.3% 22%, 100% 44%, 99.2% 66%, 100% 84%, 99.7% 100%, 90% 97.2%, 76% 98.9%, 61% 96.4%, 45% 99.2%, 30% 96.6%, 15% 99.4%, 2.2% 97.6%, 0.7% 78%, 0% 55%, 0.8% 32%)",
+            background: `linear-gradient(168deg, color-mix(in srgb, ${color} 38%, #fffdf0) 0%, color-mix(in srgb, ${color} 58%, #f6efcf) 52%, color-mix(in srgb, ${color} 46%, #d2caa0) 100%)`,
+          }}
+        >
+          <div
+            className="pointer-events-none absolute inset-0 opacity-[0.18] mix-blend-multiply"
+            style={{ backgroundImage: NOISE_BG, backgroundSize: "120px 90px" }}
+          />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-3 bg-[linear-gradient(180deg,rgba(255,255,255,.45),transparent)]" />
+          <div className="pointer-events-none absolute inset-x-1 top-[30%] h-px -rotate-[1.2deg] bg-black/10 shadow-[0_1px_0_rgba(255,255,255,.4)]" />
+          <div className="relative">
+            <span
+              className={`-ml-1 block -rotate-2 font-bold leading-[0.78] text-[#b91c1c] ${compact ? "text-[1.55rem]" : "text-[2.2rem]"}`}
+              style={hand}
+            >
+              Give it a
+            </span>
+            <span
+              className={`-ml-1 block rotate-[1.5deg] font-bold leading-[0.9] text-[#b91c1c] ${compact ? "text-[1.55rem]" : "text-[2.2rem]"}`}
+              style={hand}
+            >
+              whack!!
+            </span>
+            <svg
+              viewBox="0 0 120 10"
+              className={`-rotate-1 ${compact ? "mt-0.5 h-2 w-16" : "mt-0.5 h-2.5 w-28"}`}
+              fill="none"
+              aria-hidden
+            >
+              <path
+                d="M 3 6 C 22 1.5, 42 8.5, 62 4.5 C 80 1.5, 100 7, 117 4"
+                stroke="#b91c1c"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                opacity="0.75"
+              />
+            </svg>
+            <span
+              className={`mt-0.5 block -rotate-2 pr-1 text-right font-bold leading-none text-[#b91c1c] ${compact ? "text-[1.3rem]" : "text-[1.9rem]"}`}
+              style={hand}
+            >
+              -Awale
+            </span>
+          </div>
+          <span
+            className={`pointer-events-none absolute bottom-0 right-0 ${compact ? "size-5" : "size-7"}`}
+            style={{
+              clipPath: "polygon(100% 0, 100% 100%, 0 100%)",
+              background: `linear-gradient(135deg, color-mix(in srgb, ${color} 30%, #fffdf0) 0%, color-mix(in srgb, ${color} 62%, #b6ad7c) 60%, color-mix(in srgb, ${color} 40%, #6f6748) 100%)`,
+              boxShadow: "-3px -3px 6px rgba(0,0,0,.25)",
+            }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function CrtMock() {
   const [channelIndex, setChannelIndex] = useState(0);
   const [channelEpoch, setChannelEpoch] = useState(0);
@@ -1116,81 +1192,8 @@ export default function CrtMock() {
       <div className="relative z-10 flex flex-1 px-4 py-6 sm:px-8">
         <div className="relative m-auto flex w-full max-w-[54rem] flex-col items-center gap-6 sm:flex-row sm:items-end sm:justify-center sm:gap-3">
           {/* sticky note on the wall to the left of the tv, tinted to the channel color */}
-          <div className="pointer-events-none absolute right-full top-16 z-20 mr-8 hidden w-44 -rotate-[5deg] select-none xl:block">
-            <div
-              className="relative"
-              style={{
-                filter:
-                  "drop-shadow(0 18px 24px rgba(0,0,0,.6)) drop-shadow(0 3px 4px rgba(0,0,0,.35))",
-              }}
-            >
-              <div
-                className="relative p-4 pb-9"
-                style={{
-                  clipPath:
-                    "polygon(0% 1.6%, 9% 0.2%, 23% 1.4%, 39% 0.3%, 55% 1.5%, 72% 0.4%, 88% 1.6%, 100% 0.7%, 99.3% 22%, 100% 44%, 99.2% 66%, 100% 84%, 99.7% 100%, 90% 97.2%, 76% 98.9%, 61% 96.4%, 45% 99.2%, 30% 96.6%, 15% 99.4%, 2.2% 97.6%, 0.7% 78%, 0% 55%, 0.8% 32%)",
-                  background: `linear-gradient(168deg, color-mix(in srgb, ${accent} 38%, #fffdf0) 0%, color-mix(in srgb, ${accent} 58%, #f6efcf) 52%, color-mix(in srgb, ${accent} 46%, #d2caa0) 100%)`,
-                }}
-              >
-                <div
-                  className="pointer-events-none absolute inset-0 opacity-[0.18] mix-blend-multiply"
-                  style={{ backgroundImage: NOISE_BG, backgroundSize: "120px 90px" }}
-                />
-                <div className="pointer-events-none absolute inset-x-0 top-0 h-3 bg-[linear-gradient(180deg,rgba(255,255,255,.45),transparent)]" />
-                <div className="pointer-events-none absolute inset-x-1 top-[30%] h-px -rotate-[1.2deg] bg-black/10 shadow-[0_1px_0_rgba(255,255,255,.4)]" />
-                <div className="relative">
-                  <span
-                    className="-ml-1 block -rotate-2 text-[2.2rem] font-bold leading-[0.78] text-[#b91c1c]"
-                    style={{
-                      fontFamily: "'Caveat', 'Segoe Print', 'Bradley Hand', cursive",
-                      textShadow: "0 0 0.6px rgba(185,28,28,.6)",
-                    }}
-                  >
-                    Give it a
-                  </span>
-                  <span
-                    className="-ml-1 block rotate-[1.5deg] text-[2.2rem] font-bold leading-[0.9] text-[#b91c1c]"
-                    style={{
-                      fontFamily: "'Caveat', 'Segoe Print', 'Bradley Hand', cursive",
-                      textShadow: "0 0 0.6px rgba(185,28,28,.6)",
-                    }}
-                  >
-                    whack!!
-                  </span>
-                  <svg
-                    viewBox="0 0 120 10"
-                    className="mt-0.5 h-2.5 w-28 -rotate-1"
-                    fill="none"
-                    aria-hidden
-                  >
-                    <path
-                      d="M 3 6 C 22 1.5, 42 8.5, 62 4.5 C 80 1.5, 100 7, 117 4"
-                      stroke="#b91c1c"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      opacity="0.75"
-                    />
-                  </svg>
-                  <span
-                    className="mt-0.5 block -rotate-2 pr-1 text-right text-[1.9rem] font-bold leading-none text-[#b91c1c]"
-                    style={{
-                      fontFamily: "'Caveat', 'Segoe Print', 'Bradley Hand', cursive",
-                      textShadow: "0 0 0.6px rgba(185,28,28,.6)",
-                    }}
-                  >
-                    -Awale
-                  </span>
-                </div>
-                <span
-                  className="pointer-events-none absolute bottom-0 right-0 size-7"
-                  style={{
-                    clipPath: "polygon(100% 0, 100% 100%, 0 100%)",
-                    background: `linear-gradient(135deg, color-mix(in srgb, ${accent} 30%, #fffdf0) 0%, color-mix(in srgb, ${accent} 62%, #b6ad7c) 60%, color-mix(in srgb, ${accent} 40%, #6f6748) 100%)`,
-                    boxShadow: "-3px -3px 6px rgba(0,0,0,.25)",
-                  }}
-                />
-              </div>
-            </div>
+          <div className="pointer-events-none absolute right-full top-16 z-20 mr-8 hidden xl:block">
+            <StickyNote color={accent} />
           </div>
 
           {/* TV set */}
@@ -1332,7 +1335,7 @@ export default function CrtMock() {
                 </div>
               </div>
 
-              {broken && on ? <BrokenInternals broken={broken} /> : null}
+              {broken ? <BrokenInternals broken={broken} /> : null}
 
               {/* darken the tube when the tv is off, unplugged or broken */}
               <div
@@ -1408,7 +1411,7 @@ export default function CrtMock() {
               />
             </div>
 
-            {broken && on ? (
+            {broken ? (
               <div
                 aria-hidden
                 className="pointer-events-none absolute inset-0 z-40 overflow-visible"
@@ -1454,19 +1457,24 @@ export default function CrtMock() {
             ) : null}
           </div>
 
-          {/* one-button remote */}
-          <div className="flex shrink-0 items-center justify-center rounded-[1.5rem] border border-line bg-[linear-gradient(180deg,#1a212b,#0b1016)] p-3 shadow-[0_20px_40px_-18px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)]">
-            <button
-              type="button"
-              onClick={() => changeChannel(1)}
-              disabled={transition !== null || !on || broken !== null}
-              aria-label="next channel"
-              className="size-[3.92rem] rounded-full border border-black/20 transition-[filter,transform] duration-150 hover:brightness-110 active:translate-y-[2px] disabled:cursor-default disabled:opacity-40 disabled:hover:brightness-100"
-              style={{
-                background: `radial-gradient(circle at 35% 28%, color-mix(in srgb, ${nextColor} 82%, white) 0%, ${nextColor} 55%, color-mix(in srgb, ${nextColor} 80%, black) 100%)`,
-                boxShadow: `inset 0 2px 0 rgba(255,255,255,.25), 0 4px 0 #04070a, 0 0 26px color-mix(in srgb, ${nextColor} 65%, transparent)`,
-              }}
-            />
+          {/* one-button remote + compact sticky note on mobile */}
+          <div className="flex shrink-0 items-center justify-center gap-5 sm:contents">
+            <div className="pointer-events-none shrink-0 sm:hidden">
+              <StickyNote color={accent} compact />
+            </div>
+            <div className="flex shrink-0 items-center justify-center rounded-[1.5rem] border border-line bg-[linear-gradient(180deg,#1a212b,#0b1016)] p-3 shadow-[0_20px_40px_-18px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)]">
+              <button
+                type="button"
+                onClick={() => changeChannel(1)}
+                disabled={transition !== null || !on || broken !== null}
+                aria-label="next channel"
+                className="size-[3.92rem] rounded-full border border-black/20 transition-[filter,transform] duration-150 hover:brightness-110 active:translate-y-[2px] disabled:cursor-default disabled:opacity-40 disabled:hover:brightness-100"
+                style={{
+                  background: `radial-gradient(circle at 35% 28%, color-mix(in srgb, ${nextColor} 82%, white) 0%, ${nextColor} 55%, color-mix(in srgb, ${nextColor} 80%, black) 100%)`,
+                  boxShadow: `inset 0 2px 0 rgba(255,255,255,.25), 0 4px 0 #04070a, 0 0 26px color-mix(in srgb, ${nextColor} 65%, transparent)`,
+                }}
+              />
+            </div>
           </div>
         </div>
       </div>
