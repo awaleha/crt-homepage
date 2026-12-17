@@ -534,35 +534,22 @@ version: 1.1.0
   <!-- HEADER -->
   <div class="header">
     <h1>Awale Hassan</h1>
-    <div class="header-title">Senior Software Developer</div>
+    <div class="header-title">Full Stack Software Developer</div>
     <div class="header-gradient"></div>
     <div class="contact-row">
       <a href="tel:647-454-5480">647-454-5480</a>
       <a href="mailto:him@awalehassan.com">him@awalehassan.com</a>
+      <a href="https://www.linkedin.com/in/awale-hassan-a50a59228">linkedin.com/in/awale-hassan-a50a59228</a>
       <a href="https://github.com/awaleha">github.com/awaleha</a>
       <a href="https://awalehassan.com">awalehassan.com</a>
-      <span>Toronto, ON, Canada</span>
+      <span>Toronto, Canada</span>
     </div>
   </div>
 
   <!-- PROFESSIONAL SUMMARY -->
   <div class="section">
     <div class="section-title">Professional Summary</div>
-    <div class="summary-text">Full-stack and backend engineer with seven years building and deploying software in banking and fintech: Java Spring Boot microservices with typed REST APIs, Node.js and TypeScript services, React frontends, and event-driven AWS with SQS/SNS, API Gateway and CloudWatch. I also write Go: stygai-status is a production Go status service with concurrent collectors, tests and GitHub Actions CI, and wg-messenger is a Go CLI and TCP daemon over WireGuard. I run a Tailscale-only homelab with Traefik TLS and SNI routing.</div>
-  </div>
-
-  <!-- CORE COMPETENCIES -->
-  <div class="section">
-    <div class="section-title">Core Competencies</div>
-    <div class="competencies-grid">
-      <span class="competency-tag">Go</span>
-      <span class="competency-tag">Java &amp; Spring Boot</span>
-      <span class="competency-tag">Microservices</span>
-      <span class="competency-tag">Event-Driven AWS (SQS/SNS)</span>
-      <span class="competency-tag">Networking (WireGuard, Tailscale)</span>
-      <span class="competency-tag">CI/CD (GitHub Actions)</span>
-      <span class="competency-tag">Docker &amp; Linux</span>
-    </div>
+    <div class="summary-text">Full stack developer with 7 years of experience building and deploying scalable web applications on AWS in the banking and fintech industry. Designs lightweight, component-based enterprise applications with React, JavaScript, TypeScript, Redux, and Tailwind. Builds production REST APIs, microservices, and backend services with Spring Boot and Node.js for high-volume customer-facing workflows. Strong in MySQL and distributed systems, with a history of leading complex data migrations and managing event-driven architectures. Focused on engineering excellence through comprehensive unit and end-to-end testing, Git, and agile collaboration.</div>
   </div>
 
   <!-- WORK EXPERIENCE -->
@@ -578,9 +565,14 @@ version: 1.1.0
     <ul>
         <li>Built Java Spring Boot microservices exposing typed REST APIs to React frontends, keeping client and server contracts aligned across lending workflows.</li>
         <li>Engineered webhook handlers and background workers in Spring Boot to process loan-status events, syncing the loan origination engine with customer dashboards in real time.</li>
+        <li>Implemented configurable YAML and Java filter rules across backend microservices, synchronizing domain enums and models between services.</li>
+        <li>Created a webhook pipeline for external verification results and migrated a customer-note API endpoint, streamlining service-to-service verification and customer-note workflows.</li>
         <li>Spearheaded frontend delivery for the FreshLine credit application brand launch, integrating Spring Boot webhooks with the loan origination engine and adding MFA/OTP verification through the SMS microservice, across 32 feature tickets and 45+ pull requests.</li>
         <li>Refactored the email batching platform to strengthen compliance, reliability, and observability, adding strict API Gateway schema validation and dynamic batch scaling that preserves regulatory timelines.</li>
+        <li>Played a central role in migrating automated customer communications between email platforms, delivering batch processing enhancements and job batch-size tuning.</li>
+        <li>Implemented PII obfuscation in the email service by porting masking utilities, redacting customer PII from logs and stdout.</li>
         <li>Refactored 56 Java files from Log4j2 to SLF4J and introduced a shared exception hierarchy, standardizing logging and error handling across backend services.</li>
+        <li>Delivered environment-specific SQL and Flyway migrations across QA and production for routing tables, dialer skill mappings, and communication templates, keeping data consistent across environments.</li>
         <li>Leveraged AWS SQS/SNS for event-driven processing, decoupling producers and consumers so asynchronous workloads scale without blocking request paths.</li>
     </ul>
   </div>
@@ -593,9 +585,16 @@ version: 1.1.0
     <div class="job-location">Toronto, ON</div>
     <ul>
         <li>Developed and maintained Next.js, TypeScript, Node.js, and React applications with component-driven architecture, improving maintainability and scalability across document-management workflows.</li>
+        <li>Optimized server-side rendering, data fetching, and route-based performance with App Router and React Server Components.</li>
+        <li>Implemented responsive, accessible UI layouts with Tailwind CSS, maintaining design consistency across devices.</li>
+        <li>Applied performance profiling, code splitting, and caching strategies to improve load times and runtime efficiency.</li>
         <li>Built Node.js API routes and server-side logic integrating RESTful and third-party APIs, streamlining document ingestion and retrieval workflows.</li>
         <li>Developed OpenText backend services with Java Spring, Hibernate, and JPA, updating REST APIs to support document storage and versioning across applications.</li>
+        <li>Used Spring Boot @Transactional components to preserve data integrity across multi-step database operations.</li>
+        <li>Applied Hibernate and JPA for data migrations and object mapping to SQL Server, supporting reliable database persistence.</li>
         <li>Managed end-to-end Java data pipelines with JPA persistence and Spring Boot REST controllers, exposing data to the React frontend.</li>
+        <li>Produced detailed system reports with MySQL, supporting SQL-based reporting and database design.</li>
+        <li>Developed Node.js services powering customized data-capture workflows, delivering results to internal dashboards and aligning with web analytics best practices.</li>
         <li>Automated build-and-deploy pipelines to AWS environments, reducing manual release steps and deployment errors.</li>
         <li>Monitored production applications with CloudWatch logs, metrics, and alarms, surfacing issues early and reducing diagnosis time.</li>
         <li>Refactored legacy codebases to improve the reliability of analytics data.</li>
@@ -607,19 +606,19 @@ version: 1.1.0
   <div class="section">
     <div class="section-title">Projects</div>
     <div class="project">
-    <div class="project-title">stygai-status<span class="project-badge">Production</span></div>
-    <div class="project-desc">Production status API for my homelab dashboard: one Go service that collects from nine sources in a single concurrent pass — system and host telemetry, Docker container health, ZFS pool and scrub state, Healthchecks backup history, two TLS certificate endpoints, Immich photo counts, and Cloudflare Pages builds — then publishes a snapshot to Cloudflare KV and serves an internal-only HTTP API. Stdlib-first with read-only mounts and API keys, unit tests, and GitHub Actions CI.</div>
-    <div class="project-tech">Go, Docker, ZFS, Linux, HTTP API, GitHub Actions CI</div>
-  </div>
-  <div class="project">
-    <div class="project-title">wg-messenger<span class="project-badge">In progress</span></div>
+    <div class="project-title">wg-messenger</div>
     <div class="project-desc">Peer-to-peer terminal messenger that sends JSON messages over a private WireGuard network. Built a Cobra CLI and TCP daemon with a JSON message protocol, structured logging, and graceful shutdown, delegating cryptography to WireGuard. Next milestones: peer management, SQLite history, ACKs, and an offline queue.</div>
     <div class="project-tech">Go, WireGuard, Cobra CLI, TCP, JSON, P2P</div>
   </div>
   <div class="project">
-    <div class="project-title">Homelab tailnet<span class="project-badge">Self-hosted</span></div>
+    <div class="project-title">Homelab tailnet</div>
     <div class="project-desc">Self-hosted home server and devices connected over a Tailscale tailnet. Traefik is bound to the Tailscale IP and terminates TLS with Host/SNI routing, using a Let&#39;s Encrypt wildcard issued via Cloudflare DNS-01 because the private origin has no public inbound path. Grey-cloud DNS A records point at the tailnet IP, so private services resolve publicly but only tailnet devices can connect; a small set of public services sits behind Cloudflare Tunnel. Also runs self-hosted media and monitoring services with a Tailscale exit node and alerting.</div>
     <div class="project-tech">Tailscale, Traefik, Cloudflare, Let&#39;s Encrypt, ACME DNS-01, SNI</div>
+  </div>
+  <div class="project">
+    <div class="project-title">stygai-status</div>
+    <div class="project-desc">Production status API for my homelab dashboard: one Go service that collects from nine sources in a single concurrent pass — system and host telemetry, Docker container health, ZFS pool and scrub state, Healthchecks backup history, two TLS certificate endpoints, Immich photo counts, and Cloudflare Pages builds — then publishes a snapshot to Cloudflare KV and serves an internal-only HTTP API. Stdlib-first with read-only mounts and API keys, unit tests, and GitHub Actions CI.</div>
+    <div class="project-tech">Go, Docker, ZFS, Linux, HTTP API, GitHub Actions CI</div>
   </div>
   </div>
 
@@ -631,7 +630,6 @@ version: 1.1.0
       <div class="edu-title">BSc (Hons) Computer Science <span class="edu-org">Ryerson University</span></div>
       <div class="edu-year">December 2019</div>
     </div>
-    <div class="edu-location">Toronto, ON</div>
     <div class="edu-desc">Elected member of the Computer Science Course Union from 2015 to 2017. Internships with the Government of Ontario (IT intern) and Travelers Insurance (software development intern). Varsity athlete on the Ryerson Fencing team from 2016–2019 with podium finishes in 2 tournaments.</div>
   </div>
   </div>
@@ -640,11 +638,11 @@ version: 1.1.0
   <div class="section">
     <div class="section-title">Skills</div>
     <div class="skills-grid">
-    <div class="skill-item"><span class="skill-category">Backend:</span> Go, Java, Spring Boot, Node.js, Spring, Hibernate, JPA, REST APIs, microservices</div>
-    <div class="skill-item"><span class="skill-category">Infrastructure &amp; networking:</span> Tailscale, WireGuard, Traefik (TLS, Host/SNI routing, middlewares), Cloudflare DNS and Tunnel, Let&#39;s Encrypt ACME DNS-01, Docker Compose, ZFS, Linux</div>
-    <div class="skill-item"><span class="skill-category">Cloud &amp; DevOps:</span> AWS (S3, SQS, SNS, API Gateway, CloudWatch, IAM), CI/CD pipelines, Maven, SLF4J/Log4j2</div>
     <div class="skill-item"><span class="skill-category">Frontend:</span> React, JavaScript, TypeScript, Redux, Redux Saga, Tailwind CSS, Next.js (App Router, React Server Components)</div>
+    <div class="skill-item"><span class="skill-category">Backend:</span> Go, Java, Spring Boot, Node.js, Spring, Hibernate, JPA, REST APIs, microservices</div>
     <div class="skill-item"><span class="skill-category">Data:</span> MySQL, SQL Server, Hibernate/JPA persistence, data migrations, event-driven architecture (AWS SQS/SNS)</div>
+    <div class="skill-item"><span class="skill-category">Cloud &amp; DevOps:</span> AWS (S3, SQS, SNS, API Gateway, CloudWatch, IAM), CI/CD pipelines, Maven, SLF4J/Log4j2</div>
+    <div class="skill-item"><span class="skill-category">Infrastructure &amp; networking:</span> Tailscale, WireGuard, Traefik (TLS, Host/SNI routing, middlewares), Cloudflare DNS and Tunnel, Let&#39;s Encrypt ACME DNS-01, Docker Compose, ZFS, Linux</div>
     <div class="skill-item"><span class="skill-category">Practices:</span> unit and end-to-end testing, Git, agile methodologies</div>
     <div class="skill-item"><span class="skill-category">AI tooling:</span> IntelliJ AI Assistant, GitHub Copilot, Claude Code</div>
   </div>

@@ -21,6 +21,7 @@ const NOISE_BG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
 const CLIP_COUNT = 3;
 const SLIDE_MS = 340;
+const SNAP_RADIUS = 72;
 
 const OUTLETS = [
   { key: "home", label: "home" },
@@ -306,22 +307,28 @@ function ProjectFace({ project, page }: { project: Project; page: number }) {
             <div className="font-display text-[1.2rem] font-bold tracking-tight sm:text-[1.45rem]">
               {project.title}
             </div>
-            {repo ? (
+            <div className="mt-[2cqw] flex flex-wrap items-center justify-center gap-2">
+              {repo ? (
+                <a
+                  href={repo}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="inline-flex max-w-full items-center gap-2 break-all rounded-[6px] border-2 border-ink/70 bg-ink/10 px-3 py-2 font-mono text-[0.68rem] font-bold tracking-[0.01em] text-ink underline decoration-ink/50 underline-offset-4 transition-colors hover:bg-ink/20 sm:px-4 sm:text-[0.88rem]"
+                >
+                  {repo.replace("https://", "")}
+                  <span aria-hidden>↗</span>
+                </a>
+              ) : null}
               <a
-                href={repo}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={`/work/${project.slug}`}
                 onClick={(e) => e.stopPropagation()}
-                className="mt-[2cqw] inline-flex max-w-full items-center gap-2 break-all rounded-[6px] border-2 border-ink/70 bg-ink/10 px-3 py-2 font-mono text-[0.72rem] font-bold tracking-[0.01em] text-ink underline decoration-ink/50 underline-offset-4 transition-colors hover:bg-ink/20 sm:px-4 sm:text-[0.9rem]"
+                className="inline-flex items-center gap-2 rounded-[6px] border-2 border-ink/50 bg-ink/5 px-3 py-2 font-mono text-[0.68rem] font-bold tracking-[0.02em] text-ink underline decoration-ink/40 underline-offset-4 transition-colors hover:bg-ink/15 sm:px-4 sm:text-[0.88rem]"
               >
-                {repo.replace("https://", "")}
-                <span aria-hidden>↗</span>
+                case study
+                <span aria-hidden>→</span>
               </a>
-            ) : (
-              <div className="mt-[2cqw] font-mono text-[0.8rem] font-bold text-ink/70">
-                no public repo
-              </div>
-            )}
+            </div>
           </div>
         ) : null}
       </div>
@@ -359,9 +366,12 @@ function FriendFace({ app }: { app: (typeof friends.apps)[number] }) {
   );
 }
 
-function AboutCredits() {
+function AboutCredits({ paused }: { paused: boolean }) {
   return (
-    <div className="mock-credits absolute inset-x-0 top-0 animate-[mock-credits_80s_linear_infinite] space-y-[2.4cqw]">
+    <div
+      className="mock-credits absolute inset-x-0 top-0 animate-[mock-credits_80s_linear_infinite] space-y-[2.4cqw]"
+      style={{ animationPlayState: paused ? "paused" : "running" }}
+    >
       <div>
         <div className="font-display text-[1.15rem] font-bold tracking-tight sm:text-[1.35rem]">
           about
@@ -401,7 +411,7 @@ function AboutResume() {
         resume
       </div>
       <a
-        href="/mock/resume.html"
+        href="/resume.html"
         target="_blank"
         rel="noopener noreferrer"
         onClick={(e) => e.stopPropagation()}
@@ -422,20 +432,23 @@ const CONTACT_LINKS = [
     label: "email",
     value: "him@awalehassan.com",
     href: "mailto:him@awalehassan.com",
+    copy: "him@awalehassan.com",
   },
   {
     label: "linkedin",
     value: "in/awale-hassan-a50a59228",
     href: "https://www.linkedin.com/in/awale-hassan-a50a59228",
+    copy: "https://www.linkedin.com/in/awale-hassan-a50a59228",
   },
   {
     label: "github",
     value: "github.com/awaleha",
     href: "https://github.com/awaleha",
+    copy: "https://github.com/awaleha",
   },
 ];
 
-function AboutContact() {
+function AboutContact({ onCopy }: { onCopy: (label: string, value: string) => void }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-[1.3cqw] text-center">
       <div className="font-display text-[2rem] font-semibold leading-none tracking-tight sm:text-[2.6rem]">
@@ -448,7 +461,13 @@ function AboutContact() {
             href={link.href}
             target={link.href.startsWith("mailto:") ? undefined : "_blank"}
             rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (window.matchMedia("(max-width: 639px)").matches) {
+                e.preventDefault();
+                onCopy(link.label, link.copy);
+              }
+            }}
             className="inline-flex max-w-full items-center gap-2 rounded-[6px] border-2 border-ink/60 bg-ink/10 px-2.5 py-1.5 text-ink transition-colors hover:bg-ink/20 sm:gap-2.5 sm:px-4"
           >
             <span className="mono-label w-16 text-right font-bold uppercase tracking-[0.04em] text-ink/70">
@@ -459,6 +478,9 @@ function AboutContact() {
             </span>
           </a>
         ))}
+      </div>
+      <div className="font-mono text-[0.58rem] font-bold uppercase tracking-[0.12em] text-ink/65 sm:hidden">
+        tap a link to copy
       </div>
     </div>
   );
@@ -540,17 +562,25 @@ function StickyNote({ color, compact = false }: { color: string; compact?: boole
   );
 }
 
-export default function CrtMock() {
+export default function CrtHome() {
   const [channelIndex, setChannelIndex] = useState(0);
   const [channelEpoch, setChannelEpoch] = useState(0);
   const [itemIndex, setItemIndex] = useState(0);
   const [workPage, setWorkPage] = useState(0);
   const [aboutFlipped, setAboutFlipped] = useState(false);
+  const [aboutPaused, setAboutPaused] = useState(false);
   const [slide, setSlide] = useState<Slide | null>(null);
   const [transition, setTransition] = useState<Transition | null>(null);
   const [powered, setPowered] = useState(true);
-  const [plugOutlet, setPlugOutlet] = useState<number | null>(0);
+  const [plugOutlet, setPlugOutlet] = useState<number | null>(null);
   const [plugFree, setPlugFree] = useState<{ x: number; y: number } | null>(null);
+  const [dragOver, setDragOver] = useState<number | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [tapeWiggle, setTapeWiggle] = useState(0);
+  const [osd, setOsd] = useState<{ id: number; text: string } | null>(null);
+  const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
+  const [muted, setMuted] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
   const [broken, setBroken] = useState<Broken | null>(null);
   const [showReset, setShowReset] = useState(false);
   const [wires, setWires] = useState<WirePaths | null>(null);
@@ -579,6 +609,11 @@ export default function CrtMock() {
   const staticAudioRef = useRef<HTMLAudioElement | null>(null);
   const clickAudioRef = useRef<HTMLAudioElement | null>(null);
   const breakAudiosRef = useRef<HTMLAudioElement[]>([]);
+  const plugAudiosRef = useRef<{ in: HTMLAudioElement; out: HTMLAudioElement } | null>(null);
+  const mutedRef = useRef(false);
+  const reducedMotionRef = useRef(false);
+  const osdTimerRef = useRef<number | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
   const activeOutlet = plugOutlet ?? lastOutletRef.current;
   const source = OUTLETS[activeOutlet].key;
@@ -603,6 +638,7 @@ export default function CrtMock() {
         : OUTLETS[activeOutlet].label;
 
   const playSlap = useCallback(() => {
+    if (mutedRef.current) return;
     const list = slapAudiosRef.current;
     if (list.length === 0) return;
     const audio = list[Math.floor(Math.random() * list.length)];
@@ -613,6 +649,7 @@ export default function CrtMock() {
   }, []);
 
   const playStatic = useCallback(() => {
+    if (mutedRef.current) return;
     const audio = staticAudioRef.current;
     if (!audio) return;
     try {
@@ -622,6 +659,7 @@ export default function CrtMock() {
   }, []);
 
   const playBreak = useCallback(() => {
+    if (mutedRef.current) return;
     const list = breakAudiosRef.current;
     if (list.length === 0) return;
     const audio = list[Math.floor(Math.random() * list.length)];
@@ -632,12 +670,93 @@ export default function CrtMock() {
   }, []);
 
   const playClick = useCallback(() => {
+    if (mutedRef.current) return;
     const audio = clickAudioRef.current;
     if (!audio) return;
     try {
       audio.currentTime = 0;
       void audio.play().catch(() => {});
     } catch {}
+  }, []);
+
+  const playPlug = useCallback((kind: "in" | "out") => {
+    if (mutedRef.current) return;
+    const audio = plugAudiosRef.current?.[kind];
+    if (!audio) return;
+    try {
+      audio.currentTime = 0;
+      void audio.play().catch(() => {});
+    } catch {}
+  }, []);
+
+  const showOsd = useCallback((text: string) => {
+    idRef.current += 1;
+    const id = idRef.current;
+    setOsd({ id, text });
+    if (osdTimerRef.current) window.clearTimeout(osdTimerRef.current);
+    osdTimerRef.current = window.setTimeout(() => {
+      setOsd((cur) => (cur && cur.id === id ? null : cur));
+    }, 1500);
+  }, []);
+
+  const rejectFriends = useCallback(() => {
+    showOsd("keep out.");
+    setTapeWiggle((n) => n + 1);
+  }, [showOsd]);
+
+  const toggleMuted = useCallback(() => {
+    const next = !mutedRef.current;
+    mutedRef.current = next;
+    setMuted(next);
+    try {
+      window.localStorage.setItem("crt-muted", next ? "1" : "0");
+    } catch {}
+    if (next) {
+      const all = [
+        ...slapAudiosRef.current,
+        ...breakAudiosRef.current,
+        staticAudioRef.current,
+        clickAudioRef.current,
+        plugAudiosRef.current?.in ?? null,
+        plugAudiosRef.current?.out ?? null,
+      ];
+      for (const audio of all) {
+        if (!audio) continue;
+        try {
+          audio.pause();
+          audio.currentTime = 0;
+        } catch {}
+      }
+    }
+  }, []);
+
+  const copyContact = useCallback(async (label: string, value: string) => {
+    let ok = true;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = value;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand("copy");
+        ta.remove();
+      }
+    } catch {
+      ok = false;
+    }
+    const text = ok ? `copied ${label}` : "copy failed";
+    idRef.current += 1;
+    const id = idRef.current;
+    setToast({ id, text });
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast((cur) => (cur && cur.id === id ? null : cur));
+    }, 1800);
   }, []);
 
   const completeTransition = useCallback(
@@ -647,6 +766,7 @@ export default function CrtMock() {
       setItemIndex(0);
       setWorkPage(0);
       setAboutFlipped(false);
+      setAboutPaused(false);
       setSlide(null);
       setTransition(null);
       setChannelEpoch((e) => e + 1);
@@ -658,6 +778,19 @@ export default function CrtMock() {
     (delta: number) => {
       if (transition || !on || broken) return;
       const to = (channel + delta + totalChannels) % totalChannels;
+      if (reducedMotionRef.current) {
+        playStatic();
+        freeHitsRef.current = 10;
+        setSlide(null);
+        setChannelIndex(to);
+        setItemIndex(0);
+        setWorkPage(0);
+        setAboutFlipped(false);
+        setAboutPaused(false);
+        setTransition(null);
+        setChannelEpoch((e) => e + 1);
+        return;
+      }
       const clip = clipRef.current;
       clipRef.current = (clip + 1) % CLIP_COUNT;
       idRef.current += 1;
@@ -703,18 +836,20 @@ export default function CrtMock() {
           frac = Math.min(1, Math.max(0, (point.clientX - rect.left) / rect.width));
           fracY = Math.min(1, Math.max(0, (point.clientY - rect.top) / rect.height));
         }
-        // slap left side -> tilt right, slap right side -> tilt left; harder toward the edges
-        const side = frac < 0.5 ? 1 : -1;
-        const deg = side * (1.4 + Math.abs(frac - 0.5) * 2 * 1.6);
-        tiltRef.current?.cancel();
-        tiltRef.current = el.animate(
-          [
-            { transform: "rotate(0deg)" },
-            { transform: `rotate(${deg.toFixed(2)}deg)`, offset: 0.4 },
-            { transform: "rotate(0deg)" },
-          ],
-          { duration: 100, easing: "ease-out" },
-        );
+        if (!reducedMotionRef.current) {
+          // slap left side -> tilt right, slap right side -> tilt left; harder toward the edges
+          const side = frac < 0.5 ? 1 : -1;
+          const deg = side * (1.4 + Math.abs(frac - 0.5) * 2 * 1.6);
+          tiltRef.current?.cancel();
+          tiltRef.current = el.animate(
+            [
+              { transform: "rotate(0deg)" },
+              { transform: `rotate(${deg.toFixed(2)}deg)`, offset: 0.4 },
+              { transform: "rotate(0deg)" },
+            ],
+            { duration: 100, easing: "ease-out" },
+          );
+        }
         // 10 free hits after each channel change; after that, 1 in 20 breaks the glass
         if (freeHitsRef.current > 0) {
           freeHitsRef.current -= 1;
@@ -739,9 +874,9 @@ export default function CrtMock() {
     setPowered(!powered);
   };
 
-  const findOutlet = (clientX: number, clientY: number) => {
+  const nearestOutlet = (clientX: number, clientY: number) => {
     const root = rootRef.current?.getBoundingClientRect();
-    if (!root) return -1;
+    if (!root) return { index: -1, dist: Infinity };
     const px = clientX - root.left;
     const py = clientY - root.top;
     let best = -1;
@@ -758,28 +893,50 @@ export default function CrtMock() {
         best = i;
       }
     });
-    if (best >= 0 && OUTLETS[best].key === "friends") return -1;
-    return bestD <= 54 ? best : -1;
+    return { index: best, dist: bestD };
   };
 
-  const settleOnOutlet = (target: number) => {
-    const prev = lastOutletRef.current;
-    lastOutletRef.current = target;
-    setPlugOutlet(target);
-    setPlugFree(null);
-    dragPosRef.current = null;
-    if (target !== prev) {
-      setChannelIndex(0);
-      setItemIndex(0);
-      setWorkPage(0);
-      setAboutFlipped(false);
-      setSlide(null);
-      setTransition(null);
-      setChannelEpoch((e) => e + 1);
-      playStatic();
-    }
-    freeHitsRef.current = 10;
-  };
+  const settleOnOutlet = useCallback(
+    (target: number) => {
+      const prev = lastOutletRef.current;
+      lastOutletRef.current = target;
+      setPlugOutlet(target);
+      setPlugFree(null);
+      setDragOver(null);
+      setDragging(false);
+      dragPosRef.current = null;
+      playPlug("in");
+      try {
+        window.localStorage.setItem("crt-outlet", OUTLETS[target].key);
+      } catch {}
+      if (target !== prev) {
+        setChannelIndex(0);
+        setItemIndex(0);
+        setWorkPage(0);
+        setAboutFlipped(false);
+        setAboutPaused(false);
+        setSlide(null);
+        setTransition(null);
+        setChannelEpoch((e) => e + 1);
+        playStatic();
+      }
+      freeHitsRef.current = 10;
+    },
+    [playPlug, playStatic],
+  );
+
+  const selectOutlet = useCallback(
+    (index: number) => {
+      if (index < 0 || index >= OUTLETS.length) return;
+      if (OUTLETS[index].key === "friends") {
+        rejectFriends();
+        return;
+      }
+      if (plugOutlet !== null && plugOutlet === index) return;
+      settleOnOutlet(index);
+    },
+    [plugOutlet, rejectFriends, settleOnOutlet],
+  );
 
   const plugClickToggle = () => {
     if (plugOutlet !== null) {
@@ -787,9 +944,21 @@ export default function CrtMock() {
       const p = wires?.plug;
       setPlugOutlet(null);
       setPlugFree(p ? { x: p.x, y: p.y + 26 } : null);
+      setDragOver(null);
+      playPlug("out");
+      try {
+        window.localStorage.setItem("crt-outlet", OUTLETS[plugOutlet].key);
+      } catch {}
     } else {
-      setPlugOutlet(lastOutletRef.current);
+      const target = lastOutletRef.current;
+      setPlugOutlet(target);
       setPlugFree(null);
+      setDragOver(null);
+      dragPosRef.current = null;
+      playPlug("in");
+      try {
+        window.localStorage.setItem("crt-outlet", OUTLETS[target].key);
+      } catch {}
     }
   };
 
@@ -816,7 +985,11 @@ export default function CrtMock() {
     if (!meta.moved) {
       if (Math.hypot(e.clientX - meta.startX, e.clientY - meta.startY) < 5) return;
       meta.moved = true;
-      if (plugOutlet !== null) lastOutletRef.current = plugOutlet;
+      setDragging(true);
+      if (plugOutlet !== null) {
+        lastOutletRef.current = plugOutlet;
+        playPlug("out");
+      }
       const root0 = rootRef.current?.getBoundingClientRect();
       if (root0) {
         const x0 = e.clientX - root0.left - meta.grabX;
@@ -831,8 +1004,27 @@ export default function CrtMock() {
     }
     const root = rootRef.current?.getBoundingClientRect();
     if (!root) return;
-    const x = e.clientX - root.left - meta.grabX;
-    const y = e.clientY - root.top - meta.grabY;
+    const rawX = e.clientX - root.left - meta.grabX;
+    const rawY = e.clientY - root.top - meta.grabY;
+    const near = nearestOutlet(e.clientX, e.clientY);
+    const within = near.index >= 0 && near.dist <= SNAP_RADIUS;
+    const blocked = within && OUTLETS[near.index].key === "friends";
+    let x = rawX;
+    let y = rawY;
+    let over: number | null = null;
+    if (within && !blocked) {
+      over = near.index;
+      const el = socketRefs.current[near.index];
+      if (el) {
+        const r = el.getBoundingClientRect();
+        const tx = r.left - root.left - 2;
+        const ty = r.top - root.top + 3;
+        const pull = 0.65 * (1 - near.dist / SNAP_RADIUS);
+        x = rawX + (tx - rawX) * pull;
+        y = rawY + (ty - rawY) * pull;
+      }
+    }
+    setDragOver(over);
     dragPosRef.current = { x, y };
     if (layoutRef.current) setWires(buildWirePaths(x, y, layoutRef.current));
   };
@@ -855,10 +1047,20 @@ export default function CrtMock() {
     const root = rootRef.current?.getBoundingClientRect();
     const x = root ? e.clientX - root.left - meta.grabX : (dragPosRef.current?.x ?? 0);
     const y = root ? e.clientY - root.top - meta.grabY : (dragPosRef.current?.y ?? 0);
-    const target = cancelled ? -1 : findOutlet(e.clientX, e.clientY);
+    const near = cancelled ? { index: -1, dist: Infinity } : nearestOutlet(e.clientX, e.clientY);
+    const within = near.index >= 0 && near.dist <= SNAP_RADIUS;
     dragPosRef.current = null;
-    if (target >= 0) {
-      settleOnOutlet(target);
+    setDragging(false);
+    setDragOver(null);
+    if (within && OUTLETS[near.index].key === "friends") {
+      rejectFriends();
+      setPlugOutlet(null);
+      setPlugFree(null);
+      playPlug("out");
+      return;
+    }
+    if (within) {
+      settleOnOutlet(near.index);
     } else {
       setPlugOutlet(null);
       setPlugFree({ x, y });
@@ -871,11 +1073,14 @@ export default function CrtMock() {
     setPowered(true);
     setPlugOutlet(lastOutletRef.current);
     setPlugFree(null);
+    setDragOver(null);
+    setDragging(false);
     dragPosRef.current = null;
     setChannelIndex(0);
     setItemIndex(0);
     setWorkPage(0);
     setAboutFlipped(false);
+    setAboutPaused(false);
     setChannelEpoch((e) => e + 1);
     setTransition(null);
     setSlide(null);
@@ -891,6 +1096,28 @@ export default function CrtMock() {
       v.src = `/mock/glitch-${i}.mp4`;
       v.load();
     }
+  }, []);
+
+  // restore mute, watch reduced-motion preference
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem("crt-muted") === "1") {
+        mutedRef.current = true;
+        setMuted(true);
+      }
+    } catch {}
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const apply = () => {
+      reducedMotionRef.current = media.matches;
+      setReducedMotion(media.matches);
+    };
+    apply();
+    media.addEventListener("change", apply);
+    return () => {
+      media.removeEventListener("change", apply);
+      if (osdTimerRef.current) window.clearTimeout(osdTimerRef.current);
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
   }, []);
 
   // warm the sound effects too
@@ -910,11 +1137,18 @@ export default function CrtMock() {
     c.volume = 0.8;
     clickAudioRef.current = c;
     breakAudiosRef.current = [1, 2, 3].map((n) => {
-      const bk = new Audio(`/mock/sounds/break-mc-${n}.mp3`);
+      const bk = new Audio(`/mock/sounds/break-${n}.wav`);
       bk.preload = "auto";
       bk.volume = 0.85;
       return bk;
     });
+    const pin = new Audio("/mock/sounds/plug-in.wav");
+    pin.preload = "auto";
+    pin.volume = 0.75;
+    const pout = new Audio("/mock/sounds/plug-out.wav");
+    pout.preload = "auto";
+    pout.volume = 0.75;
+    plugAudiosRef.current = { in: pin, out: pout };
   }, []);
 
   // route the two wires: out the tv's east face, north to outlet height, east into a plug on "work"
@@ -972,7 +1206,7 @@ export default function CrtMock() {
       window.removeEventListener("resize", measure);
       rootRef.current?.removeEventListener("scroll", measure);
     };
-  }, [plugOutlet, plugFree]);
+  }, [plugOutlet, plugFree, dragging]);
 
   useEffect(() => {
     if (!broken) {
@@ -1009,30 +1243,94 @@ export default function CrtMock() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.isContentEditable ||
+          target.closest("input, textarea, select, [contenteditable='true']"))
+      ) {
+        return;
+      }
+      const focusedControl = Boolean(target?.closest("button, a, [role='button']"));
       if (event.key === " " || event.key === "Spacebar") {
-        const target = event.target as HTMLElement | null;
-        if (target?.closest("button, a")) return;
+        if (focusedControl) return;
+        if (!on || broken || transition) return;
         event.preventDefault();
         changeChannel(1);
         return;
       }
-      if (event.key === "ArrowUp" || event.key === "ArrowDown" || event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+        if (!on || broken || transition) return;
         event.preventDefault();
+        changeChannel(event.key === "ArrowUp" ? -1 : 1);
+        return;
       }
-      if (event.key === "ArrowUp") changeChannel(-1);
-      if (event.key === "ArrowDown") changeChannel(1);
-      if (event.key === "ArrowLeft") changeItem(-1);
-      if (event.key === "ArrowRight") changeItem(1);
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        if (!on || broken || transition || source !== "home") return;
+        event.preventDefault();
+        changeItem(event.key === "ArrowLeft" ? -1 : 1);
+        return;
+      }
+      if (event.key === "s" || event.key === "S") {
+        if (!on || broken || transition) return;
+        event.preventDefault();
+        slapTV();
+        return;
+      }
+      if (event.key === "m" || event.key === "M") {
+        event.preventDefault();
+        toggleMuted();
+        return;
+      }
+      if (event.key >= "1" && event.key <= "5") {
+        event.preventDefault();
+        selectOutlet(Number(event.key) - 1);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [changeChannel, changeItem]);
+  }, [changeChannel, changeItem, slapTV, selectOutlet, toggleMuted, on, broken, transition, source]);
 
   const incomingAnim = slide
     ? slide.dir === 1
       ? "animate-[mock-slide-in-right_.34s_ease-out_both]"
       : "animate-[mock-slide-in-left_.34s_ease-out_both]"
     : "";
+
+  const screenHasControls = source === "about" || (source === "work" && workPage === 2);
+  const screenButton = on && !broken && !transition && !screenHasControls;
+  const liveText = !plugged
+    ? "tv unplugged. drag the plug to an outlet, or press 1 to 5 to tune in."
+    : !powered
+      ? "tv off."
+      : broken
+        ? "tv broken. a reset button appears after 20 seconds."
+        : source === "home" && story && item
+          ? `home, channel ${channel + 1} of ${totalChannels}, ${story.label}: ${item.label} ${item.value}${item.unit ?? ""}. ${item.note ?? story.sentence ?? ""}`
+          : source === "work" && project
+            ? `work, channel ${channel + 1} of ${totalChannels}, ${project.title}, screen ${workPage + 1} of 3: ${
+                workPage === 0
+                  ? project.status
+                  : workPage === 1
+                    ? project.summary
+                    : "repo and case study links"
+              }`
+            : source === "about"
+              ? `about, channel ${channel + 1} of 3: ${
+                  channel === 0
+                    ? aboutPaused
+                      ? "about, scroll paused"
+                      : "about, scrolling"
+                    : channel === 1
+                      ? "resume"
+                      : "contact"
+                }`
+              : source === "friends" && friendApp
+                ? `friends, channel ${channel + 1} of ${totalChannels}, ${friendApp.name}, ${friendApp.status}. ${friendApp.description} hosted at ${friendApp.host}.`
+                : source === "gallery" && photo
+                  ? `gallery, photo ${channel + 1} of ${totalChannels}: ${photo.caption}`
+                  : "";
 
   return (
     <div
@@ -1049,6 +1347,51 @@ export default function CrtMock() {
         }}
       />
 
+      <p id="crt-help" className="sr-only">
+        keyboard shortcuts: press 1 to 5 to plug the tv into an outlet, s to slap the tv, m to
+        mute sound, space or up and down to change channel, and left or right for the home stats.
+      </p>
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {liveText}
+      </div>
+      <div role="status" aria-live="assertive" className="sr-only">
+        {osd?.text ?? ""}
+      </div>
+      <div role="status" aria-live="polite" className="sr-only">
+        {toast?.text ?? ""}
+      </div>
+
+      <button
+        type="button"
+        onClick={toggleMuted}
+        aria-label={muted ? "unmute sound" : "mute sound"}
+        aria-pressed={muted}
+        aria-keyshortcuts="m"
+        title={muted ? "unmute (m)" : "mute (m)"}
+        className="fixed bottom-4 left-3 z-[70] flex size-9 items-center justify-center rounded-[8px] border border-line bg-[#11161e]/90 text-text/85 shadow-[0_2px_0_#04070a,inset_0_1px_0_rgba(255,255,255,.08)] backdrop-blur-sm transition-colors hover:border-cyan/60 hover:text-cyan sm:bottom-5 sm:left-5 sm:size-10"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          className="size-5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden
+        >
+          <path d="M4 9.5h3l4-3.5v12l-4-3.5H4z" fill="currentColor" stroke="none" />
+          {muted ? (
+            <path d="M15 9.5l5 5M20 9.5l-5 5" />
+          ) : (
+            <>
+              <path d="M14.5 9a4.2 4.2 0 0 1 0 6" />
+              <path d="M17.2 6.5a7.5 7.5 0 0 1 0 11" />
+            </>
+          )}
+        </svg>
+      </button>
+
       <header className="relative z-20 flex shrink-0 justify-end px-3 pt-5 sm:px-8">
         <nav
           ref={cordRef}
@@ -1057,21 +1400,41 @@ export default function CrtMock() {
         >
           {OUTLETS.map((item, i) => {
             const blocked = item.key === "friends";
+            const active = plugged && plugOutlet === i;
+            const over = dragOver === i;
+            const showHint = !plugged && !dragging && lastOutletRef.current === i;
+            const socketShadow = over
+              ? "shadow-[inset_0_2px_6px_rgba(0,0,0,.9),0_0_0_2px_var(--color-cyan),0_0_16px_rgba(34,211,238,.55)]"
+              : "shadow-[inset_0_2px_6px_rgba(0,0,0,.9),0_1px_0_rgba(255,255,255,.08)] group-hover:shadow-[inset_0_2px_6px_rgba(0,0,0,.9),0_0_0_1.5px_rgba(34,211,238,.5)]";
             return (
-              <div
+              <button
+                type="button"
                 key={item.key}
+                onClick={() => selectOutlet(i)}
+                aria-label={
+                  blocked
+                    ? "friends outlet, taped off. keep out."
+                    : `${item.label} outlet${active ? ", active" : ""}. plug the tv in here.`
+                }
+                aria-pressed={blocked ? undefined : active}
+                aria-keyshortcuts={String(i + 1)}
+                title={blocked ? "keep out" : `plug in ${item.label} (${i + 1})`}
                 className={`group relative flex flex-col items-center gap-1 rounded-[0.45rem] px-1 pb-1 pt-0.5 transition-colors hover:bg-white/[0.06] sm:px-2.5 ${
-                  blocked ? "cursor-not-allowed" : ""
+                  blocked ? "cursor-not-allowed" : "cursor-pointer"
                 }`}
               >
-                <span className="font-mono text-[0.52rem] font-bold tracking-[0.07em] text-mute transition-colors group-hover:text-text sm:text-[0.62rem]">
+                <span
+                  className={`font-mono text-[0.52rem] font-bold tracking-[0.07em] transition-colors group-hover:text-text sm:text-[0.62rem] ${
+                    active || over ? "text-cyan" : "text-mute"
+                  }`}
+                >
                   {item.label}
                 </span>
                 <span
                   ref={(el) => {
                     socketRefs.current[i] = el;
                   }}
-                  className="relative h-7 w-9 rounded-[6px] border border-line/80 bg-[linear-gradient(180deg,#161e28,#070b10)] shadow-[inset_0_2px_6px_rgba(0,0,0,.9),0_1px_0_rgba(255,255,255,.08)] transition-shadow group-hover:shadow-[inset_0_2px_6px_rgba(0,0,0,.9),0_0_0_1.5px_rgba(34,211,238,.5)] sm:h-8 sm:w-10"
+                  className={`relative h-7 w-9 rounded-[6px] border border-line/80 bg-[linear-gradient(180deg,#161e28,#070b10)] transition-shadow sm:h-8 sm:w-10 ${socketShadow}`}
                 >
                   <span
                     aria-hidden
@@ -1092,11 +1455,20 @@ export default function CrtMock() {
                     aria-hidden
                     className="absolute bottom-[0.34rem] left-1/2 size-[4.5px] -translate-x-1/2 rounded-full bg-[#010305] shadow-[inset_0_1px_0_rgba(255,255,255,.08),0_0_0_0.5px_rgba(255,255,255,.14)] sm:bottom-[0.4rem]"
                   />
+                  {showHint ? (
+                    <span
+                      aria-hidden
+                      className="crt-hint pointer-events-none absolute -inset-2 z-10 rounded-[10px]"
+                    />
+                  ) : null}
                 </span>
                 {blocked ? (
                   <span
+                    key={`tape-${tapeWiggle}`}
                     aria-hidden
-                    className="pointer-events-none absolute left-1/2 top-1/2 z-20 flex h-[118%] w-[64%] -translate-x-1/2 -translate-y-1/2 items-center justify-center overflow-hidden rounded-[1px] border-x-2 border-black/85 shadow-[0_2px_6px_rgba(0,0,0,.6)]"
+                    className={`pointer-events-none absolute left-1/2 top-1/2 z-20 flex h-[118%] w-[64%] -translate-x-1/2 -translate-y-1/2 items-center justify-center overflow-hidden rounded-[1px] border-x-2 border-black/85 shadow-[0_2px_6px_rgba(0,0,0,.6)] ${
+                      tapeWiggle > 0 ? "animate-[crt-tape-wiggle_.55s_ease-in-out]" : ""
+                    }`}
                     style={{
                       background:
                         "repeating-linear-gradient(-45deg, rgba(0,0,0,.9) 0 3px, transparent 3px 7px) top / 100% 22% no-repeat, repeating-linear-gradient(-45deg, rgba(0,0,0,.9) 0 3px, transparent 3px 7px) bottom / 100% 22% no-repeat, #facc15",
@@ -1107,7 +1479,7 @@ export default function CrtMock() {
                     </span>
                   </span>
                 ) : null}
-              </div>
+              </button>
             );
           })}
 
@@ -1176,8 +1548,20 @@ export default function CrtMock() {
           onPointerMove={onPlugPointerMove}
           onPointerUp={(e) => finishPlugDrag(e, false)}
           onPointerCancel={(e) => finishPlugDrag(e, true)}
-          aria-label={plugged ? "drag to another outlet, or click to unplug" : "plug in the tv"}
-          title={plugged ? "drag to move, click to unplug" : "click to plug in"}
+          aria-label={
+            plugged
+              ? `tv plug on the ${OUTLETS[activeOutlet].label} outlet. drag to another outlet, or click to unplug.`
+              : dragging
+                ? "tv plug, dragging"
+                : `tv plug, unplugged. click to plug into ${OUTLETS[lastOutletRef.current].label}, or drag to an outlet.`
+          }
+          title={
+            plugged
+              ? "drag to move, click to unplug"
+              : dragging
+                ? "drag to an outlet"
+                : `click to plug in, or drag to an outlet`
+          }
           className="fixed z-30 touch-none cursor-grab border-0 bg-transparent p-0 transition-[filter] duration-150 hover:brightness-110 active:cursor-grabbing"
           style={{
             left: wires.plug.x,
@@ -1201,6 +1585,13 @@ export default function CrtMock() {
           <span className="pointer-events-none absolute -bottom-[0.45rem] left-1/2 flex h-[0.55rem] w-[1.15rem] -translate-x-1/2 flex-col items-center justify-end gap-[1px] rounded-b-[5px] border border-[#3f4956] border-t-0 bg-[linear-gradient(180deg,#1b222b,#0a0e14)] px-[2px] pb-[1px] shadow-[inset_0_-1px_0_rgba(255,255,255,.08),0_2px_0_#04070a]">
             <span className="h-[1.5px] w-full rounded bg-black/70" />
           </span>
+          {!plugged && !dragging ? (
+            <span
+              aria-hidden
+              className="crt-hint pointer-events-none absolute -inset-3 z-10 rounded-[14px]"
+              style={{ animationDelay: "0.4s" }}
+            />
+          ) : null}
         </button>
       ) : null}
 
@@ -1223,6 +1614,18 @@ export default function CrtMock() {
                 e.stopPropagation();
                 slapTV(e);
               }}
+              onKeyDown={(e) => {
+                if (!screenButton) return;
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  slapTV();
+                }
+              }}
+              role={screenButton ? "button" : undefined}
+              tabIndex={screenButton ? 0 : undefined}
+              aria-label={screenButton ? "slap the tv screen" : undefined}
+              aria-keyshortcuts={screenButton ? "s" : undefined}
               title="slap it"
               className="relative aspect-[4/3] cursor-pointer overflow-hidden rounded-[1.5rem] border-[5px] border-[#04070a] bg-[radial-gradient(120%_120%_at_50%_38%,#0d141c_0%,#070b10_68%,#030508_100%)] shadow-[inset_0_0_60px_18px_rgba(0,0,0,.75)] [container-type:inline-size] animate-[mock-crt-on_.7s_ease-out_both] sm:rounded-[1.9rem] sm:border-[7px]"
             >
@@ -1317,7 +1720,22 @@ export default function CrtMock() {
                     >
                       {channel === 0 ? (
                         <div
-                          className="relative min-h-0 flex-1 overflow-hidden"
+                          role="button"
+                          tabIndex={0}
+                          aria-pressed={aboutPaused}
+                          aria-label={aboutPaused ? "resume the about scroll" : "pause the about scroll"}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setAboutPaused((p) => !p);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setAboutPaused((p) => !p);
+                            }
+                          }}
+                          className="relative min-h-0 flex-1 cursor-pointer overflow-hidden"
                           style={{
                             maskImage:
                               "linear-gradient(180deg, transparent 0%, black 12%, black 88%, transparent 100%)",
@@ -1325,11 +1743,16 @@ export default function CrtMock() {
                               "linear-gradient(180deg, transparent 0%, black 12%, black 88%, transparent 100%)",
                           }}
                         >
-                          <AboutCredits />
+                          <AboutCredits paused={aboutPaused} />
+                          {aboutPaused ? (
+                            <span className="pointer-events-none absolute bottom-2 right-2 rounded-[3px] bg-black/70 px-2 py-0.5 font-mono text-[0.55rem] font-bold uppercase tracking-[0.12em] text-white/90">
+                              paused
+                            </span>
+                          ) : null}
                         </div>
                       ) : null}
                       {channel === 1 ? <AboutResume /> : null}
-                      {channel === 2 ? <AboutContact /> : null}
+                      {channel === 2 ? <AboutContact onCopy={copyContact} /> : null}
                     </div>
                   ) : null}
 
@@ -1379,8 +1802,8 @@ export default function CrtMock() {
                 className="pointer-events-none absolute -left-10 -top-1/3 z-20 h-[55%] w-[65%] -rotate-12 rounded-full bg-white/[0.05] blur-2xl"
               />
 
-              {/* 0.5s glitch clip, then the ending channel appears */}
-              {transition ? (
+              {/* 0.15s glitch clip, then the ending channel appears */}
+              {transition && !reducedMotion ? (
                 <video
                   key={transition.id}
                   src={`/mock/glitch-${transition.clip + 1}.mp4`}
@@ -1397,6 +1820,20 @@ export default function CrtMock() {
                   }}
                   className="pointer-events-none absolute inset-0 z-30 h-full w-full object-cover"
                 />
+              ) : null}
+
+              {osd ? (
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center"
+                >
+                  <div
+                    key={osd.id}
+                    className="animate-[mock-fade_.18s_ease] rounded-[4px] border-2 border-black/80 bg-black/75 px-4 py-2 font-mono text-[0.8rem] font-bold uppercase tracking-[0.22em] text-amber shadow-[0_0_20px_rgba(250,204,21,.35)] sm:text-[0.95rem]"
+                  >
+                    {osd.text}
+                  </div>
+                </div>
               ) : null}
             </div>
 
@@ -1483,6 +1920,8 @@ export default function CrtMock() {
                 onClick={() => changeChannel(1)}
                 disabled={transition !== null || !on || broken !== null}
                 aria-label="next channel"
+                aria-keyshortcuts="Space ArrowDown"
+                title="next channel (space)"
                 className="size-[3.92rem] rounded-full border border-black/20 transition-[filter,transform] duration-150 hover:brightness-110 active:translate-y-[2px] disabled:cursor-default disabled:opacity-40 disabled:hover:brightness-100"
                 style={{
                   background: `radial-gradient(circle at 35% 28%, color-mix(in srgb, ${nextColor} 82%, white) 0%, ${nextColor} 55%, color-mix(in srgb, ${nextColor} 80%, black) 100%)`,
@@ -1493,6 +1932,16 @@ export default function CrtMock() {
           </div>
         </div>
       </div>
+
+      {toast ? (
+        <div
+          key={toast.id}
+          aria-hidden
+          className="pointer-events-none fixed bottom-5 left-1/2 z-[120] -translate-x-1/2 animate-[mock-fade_.18s_ease] rounded-full border border-line bg-panel/95 px-4 py-2 font-mono text-[0.68rem] font-bold uppercase tracking-[0.1em] text-text shadow-[0_10px_30px_-8px_rgba(0,0,0,.8)] backdrop-blur-sm"
+        >
+          {toast.text}
+        </div>
+      ) : null}
     </div>
   );
 }

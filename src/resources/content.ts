@@ -1,6 +1,6 @@
 /**
  * Site content — plain data, no JSX.
- * The single place to edit copy, nav, projects, gallery and /uses.
+ * The single place to edit copy, nav, projects, gallery, about and friends.
  * Style: lowercase everywhere except proper nouns, no em dashes.
  */
 
@@ -8,14 +8,14 @@ export const site = {
   baseURL: "https://awalehassan.com",
   title: "Awale Hassan · software engineer",
   description:
-    "software engineer in Toronto. seven years training in the fintech charnel pits; i like to relax by moonlighting as a sysadmin. built a self-hosted stack, broadcasting live from the server in my apartment.",
+    "software engineer in Toronto. internet, writ small: a CRT in the machine room, tuned to the server in my apartment.",
 };
 
 export const person = {
   name: "Awale Hassan",
   firstName: "Awale",
   role: "software engineer",
-  email: "awalehassan@gmail.com",
+  email: "him@awalehassan.com",
   location: "Toronto, Canada",
   timeZone: "America/Toronto",
 };
@@ -25,13 +25,7 @@ export const social = [
   { name: "email", href: `mailto:${person.email}` },
 ];
 
-export const nav = [
-  { label: "work", href: "/work" },
-  { label: "about", href: "/about" },
-  { label: "uses", href: "/uses" },
-  { label: "friends", href: "/friends" },
-  { label: "gallery", href: "/gallery" },
-];
+export const nav = [{ label: "work", href: "/work" }];
 
 export const home = {
   headline: "internet\nwrit small.",

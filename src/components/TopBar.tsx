@@ -79,10 +79,10 @@ export function TopBar() {
               {open ? "close" : "menu"}
             </button>
             <Link
-              href="/uses"
+              href="/"
               onClick={() => setOpen(false)}
-              title="system status: stygai"
-              aria-label="system status: stygai"
+              title="home"
+              aria-label="home"
               className="flex size-8 shrink-0 items-center justify-center"
             >
               <span className="size-2 rounded-full bg-cyan" />

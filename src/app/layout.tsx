@@ -6,6 +6,8 @@ import { faviconScript } from "@/lib/favicon-script";
 import { fonts } from "@/lib/fonts";
 import { person, site } from "@/resources/content";
 
+const OG_IMAGE = "/images/og/awale-hassan-crt.jpg";
+
 export const metadata: Metadata = {
   metadataBase: new URL(site.baseURL),
   title: {
@@ -21,12 +23,18 @@ export const metadata: Metadata = {
     description: site.description,
     images: [
       {
-        url: "/images/og/awale-hassan-2026.jpg",
+        url: OG_IMAGE,
         width: 1200,
         height: 630,
-        alt: person.name,
+        alt: "a crt tv on the homepage, tuned to 41 degrees, machine temperature",
       },
     ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: site.title,
+    description: site.description,
+    images: [OG_IMAGE],
   },
 };
 
