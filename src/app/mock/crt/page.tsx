@@ -577,6 +577,7 @@ export default function CrtMock() {
   const resetBtnRef = useRef<HTMLButtonElement>(null);
   const slapAudiosRef = useRef<HTMLAudioElement[]>([]);
   const staticAudioRef = useRef<HTMLAudioElement | null>(null);
+  const clickAudioRef = useRef<HTMLAudioElement | null>(null);
   const breakAudiosRef = useRef<HTMLAudioElement[]>([]);
 
   const activeOutlet = plugOutlet ?? lastOutletRef.current;
@@ -624,6 +625,15 @@ export default function CrtMock() {
     const list = breakAudiosRef.current;
     if (list.length === 0) return;
     const audio = list[Math.floor(Math.random() * list.length)];
+    try {
+      audio.currentTime = 0;
+      void audio.play().catch(() => {});
+    } catch {}
+  }, []);
+
+  const playClick = useCallback(() => {
+    const audio = clickAudioRef.current;
+    if (!audio) return;
     try {
       audio.currentTime = 0;
       void audio.play().catch(() => {});
@@ -720,6 +730,7 @@ export default function CrtMock() {
   );
 
   const togglePower = () => {
+    playClick();
     if (broken) return;
     if (powered) {
       setTransition(null);
@@ -894,6 +905,10 @@ export default function CrtMock() {
     s.preload = "auto";
     s.volume = 0.6;
     staticAudioRef.current = s;
+    const c = new Audio("/mock/sounds/click.wav");
+    c.preload = "auto";
+    c.volume = 0.8;
+    clickAudioRef.current = c;
     breakAudiosRef.current = [1, 2, 3].map((n) => {
       const bk = new Audio(`/mock/sounds/break-mc-${n}.mp3`);
       bk.preload = "auto";
