@@ -267,7 +267,7 @@ function StatFace({ story, item }: { story: MockStory; item: MockItem }) {
 
 const PROJECT_REPOS: Record<string, string> = {
   "stygai-status-a-homelab-status-service": "https://github.com/awaleha/stygai-status",
-  "personal-website": "https://github.com/awaleha/personal-website",
+  "crt-homepage": "https://github.com/awaleha/crt-homepage",
   "wg-messenger": "https://github.com/awaleha/wg-messenger",
   "finance-dashboard": "https://github.com/awaleha/finance-dashboard",
   "lol-match-data-app": "https://github.com/awaleha/LoLMatchDataApp",

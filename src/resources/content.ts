@@ -58,13 +58,13 @@ export const projects: Project[] = [
     stack: ["go", "docker", "zfs", "tailscale"],
   },
   {
-    slug: "personal-website",
-    title: "personal-website",
+    slug: "crt-homepage",
+    title: "crt-homepage",
     summary:
-      "the site you're reading: a hand-built Next.js static export, with a status strip that reports the homelab from the hero. no template, no component library.",
-    publishedAt: "2026-11-24",
+      "the site you're reading: a hand-built CRT tv in the machine room. drag the plug between outlets to tune channels, slap the glass for more, no template and no component library.",
+    publishedAt: "2026-12-18",
     status: "production",
-    stack: ["next.js", "typescript", "tailwind css", "mdx", "cloudflare pages"],
+    stack: ["next.js", "typescript", "tailwind css", "mdx", "web audio", "cloudflare pages"],
   },
   {
     slug: "wg-messenger",
