@@ -76,15 +76,6 @@ export const projects: Project[] = [
     stack: ["go", "wireguard"],
   },
   {
-    slug: "finance-dashboard",
-    title: "finance-dashboard",
-    summary:
-      "a privacy-first spending dashboard: credit card statements in, categorized transactions out, all data staying local in PostgreSQL.",
-    publishedAt: "2026-03-13",
-    status: "local",
-    stack: ["next.js", "typescript", "prisma", "postgresql"],
-  },
-  {
     slug: "lol-match-data-app",
     title: "lol-match-data-app",
     summary:
