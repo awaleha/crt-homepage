@@ -4,7 +4,7 @@ import { projects, site } from "@/resources/content";
 
 export const metadata: Metadata = {
   title: "work",
-  description: `projects by Awale Hassan, from a homelab status service to banking dashboards.`,
+  description: `projects by Awale Hassan, from a homelab status service and a CRT homepage to banking dashboards.`,
   alternates: { canonical: `${site.baseURL}/work` },
 };
 

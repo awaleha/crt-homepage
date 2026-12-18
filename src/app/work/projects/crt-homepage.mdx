@@ -1,0 +1,184 @@
+---
+title: "crt-homepage: a tv in the machine room"
+publishedAt: "2026-12-18"
+summary: "the site you're reading. a hand-built Next.js static export that looks like an old CRT tv: drag the plug between outlets to tune channels, slap the glass for more, and keep your hands off the tape."
+status: "production"
+stack: ["next.js", "typescript", "tailwind css", "mdx", "web audio", "cloudflare pages"]
+---
+
+## overview
+
+awalehassan.com started as a template portfolio: quick to launch, and eventually full
+of decisions i hadn't made. version three, "machine room", started by deleting the
+template. then the homepage stopped being a homepage and became a crt tv sitting in
+the corner of that room.
+
+the site is still a static export. next.js renders every page to html at build time,
+cloudflare pages serves it from the edge, and case studies stay as mdx files. what
+changed is the front door. instead of a hero and a list of links, the root renders one
+television, a single cyan cable, and a surge protector with five outlets: home, work,
+about, friends, gallery.
+
+the tv starts unplugged. the home outlet and plug pulse faintly until the plug is
+dragged in, clicked, or selected with the number keys. after that the outlets are the
+navigation:
+
+- **home** is the system story channel: one stat per screen, with left and right
+  changing the stat inside the story and the remote changing the story.
+- **work** turns the project list into channels. each project has three screens: title
+  and status, summary, then repo and case-study links.
+- **about** is three channels: a slow scrolling about and skills reel, the html resume,
+  and contact links. slapping the screen on the about channel has a one in three chance
+  of turning the text upside down.
+- **friends** is covered in caution tape. dragging the plug onto it wiggles the tape
+  and puts a short keep-out message on the glass.
+- **gallery** serves one photograph per channel.
+
+<figure class="diagram">
+<svg viewBox="0 0 720 360" xmlns="http://www.w3.org/2000/svg" fontFamily="JetBrains Mono, monospace" fontSize="11">
+  <defs>
+    <marker id="crt-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1f2937"/>
+    </marker>
+    <marker id="crt-a-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#22d3ee"/>
+    </marker>
+  </defs>
+
+  <text x="20" y="20" fill="#8b98ab" fontSize="9.5" letterSpacing="1">build</text>
+
+  <rect x="20" y="34" width="170" height="64" fill="#0a0e14" stroke="#1f2937" rx="3"/>
+  <text x="32" y="56" fill="#e6edf3">content + mdx</text>
+  <text x="32" y="72" fill="#8b98ab" fontSize="9.5">projects · copy</text>
+  <text x="32" y="86" fill="#8b98ab" fontSize="9.5">case studies</text>
+
+  <rect x="240" y="34" width="170" height="64" fill="#0a0e14" stroke="#1f2937" rx="3"/>
+  <text x="252" y="56" fill="#e6edf3">next build</text>
+  <text x="252" y="72" fill="#8b98ab" fontSize="9.5">output: export</text>
+  <text x="252" y="86" fill="#8b98ab" fontSize="9.5">static html + js</text>
+
+  <rect x="460" y="34" width="170" height="64" fill="#0a0e14" stroke="#1f2937" rx="3"/>
+  <text x="472" y="56" fill="#e6edf3">cloudflare pages</text>
+  <text x="472" y="72" fill="#8b98ab" fontSize="9.5">edge</text>
+  <text x="472" y="86" fill="#8b98ab" fontSize="9.5">no server to patch</text>
+
+  <path d="M190 66 H240" stroke="#1f2937" marker-end="url(#crt-a)"/>
+  <path d="M410 66 H460" stroke="#1f2937" marker-end="url(#crt-a)"/>
+
+  <text x="20" y="142" fill="#8b98ab" fontSize="9.5" letterSpacing="1">runtime · browser</text>
+
+  <rect x="20" y="156" width="150" height="70" fill="#0a0e14" stroke="#1f2937" rx="3"/>
+  <text x="32" y="178" fill="#e6edf3">input</text>
+  <text x="32" y="194" fill="#8b98ab" fontSize="9.5">drag · click · keys</text>
+  <text x="32" y="208" fill="#8b98ab" fontSize="9.5">s slap · m mute</text>
+
+  <rect x="220" y="156" width="160" height="70" fill="#0a0e14" stroke="#1f2937" rx="3"/>
+  <text x="232" y="178" fill="#e6edf3">outlet state</text>
+  <text x="232" y="194" fill="#8b98ab" fontSize="9.5">plug · channel · epoch</text>
+  <text x="232" y="208" fill="#8b98ab" fontSize="9.5">reduced motion</text>
+
+  <rect x="430" y="156" width="190" height="70" fill="#0a0e14" stroke="#22d3ee" rx="3"/>
+  <text x="442" y="178" fill="#e6edf3">crt shell</text>
+  <text x="442" y="194" fill="#8b98ab" fontSize="9.5">screen · wire · sounds</text>
+  <text x="442" y="208" fill="#8b98ab" fontSize="9.5">overlays · sticky note</text>
+
+  <path d="M170 191 H220" stroke="#1f2937" marker-end="url(#crt-a)"/>
+  <path d="M380 191 H430" stroke="#22d3ee" marker-end="url(#crt-a-cyan)"/>
+
+  <rect x="220" y="292" width="160" height="46" fill="#0a0e14" stroke="#1f2937" rx="3"/>
+  <text x="232" y="312" fill="#e6edf3">public/mock</text>
+  <text x="232" y="326" fill="#8b98ab" fontSize="9.5">glitch clips · wavs · font</text>
+
+  <rect x="430" y="292" width="190" height="46" fill="#0a0e14" stroke="#1f2937" rx="3"/>
+  <text x="442" y="312" fill="#e6edf3">browser apis</text>
+  <text x="442" y="326" fill="#8b98ab" fontSize="9.5">pointer · waapi · audio · motion</text>
+
+  <path d="M300 292 V226" stroke="#1f2937" marker-end="url(#crt-a)"/>
+  <path d="M525 292 V226" stroke="#1f2937" marker-end="url(#crt-a)"/>
+  <text x="310" y="270" fill="#8b98ab" fontSize="9.5">fetch</text>
+  <text x="535" y="270" fill="#8b98ab" fontSize="9.5">call</text>
+</svg>
+<figcaption>the build stays static; all of the tv's behaviour lives in one client component in the browser</figcaption>
+</figure>
+
+## the interaction model
+
+one client component owns the whole homepage. its state is small: which outlet the plug
+is in, which channel is tuned, which stat or work page is showing, whether the tv is
+powered, muted, or broken. everything else is derived from that state.
+
+the plug is a real button with pointer capture. a press that moves less than five pixels
+counts as a click and toggles power by plugging or unplugging. past that it becomes a
+drag: the tv loses power, the single cable follows the plug, and any outlet within a
+magnetic radius lights up and pulls the plug toward its socket. release inside the
+radius and the plug settles; release outside and it dangles where it was dropped. the
+same outlets are ordinary buttons too, so the whole site is reachable from the keyboard
+with 1 through 5.
+
+the friends outlet is the exception. it is taped off, and dropping the plug there does
+not change the channel. instead the tape wiggles, the plug returns to its previous
+outlet unplugged, and a short OSD message appears on the glass. a silent failure would
+have read as a bug.
+
+## sound, glass, and motion
+
+the tv has a small library of generated sound effects: slap thuds, static, the power
+switch click, plug in and plug out thunks, and a glass break. they are plain audio
+elements preloaded once, and every play path checks a mute flag first. mute lives in
+local storage, along with the last outlet, though the homepage always starts unplugged
+on home.
+
+motion does two jobs. the glitch clips are three short mp4 cuts played over the old
+channel while the channel state changes, so the order is always starting channel,
+glitch, ending channel. the slap tilt is a 100ms Web Animations API rotation away from
+wherever the screen was hit, then back. both respect `prefers-reduced-motion`; the
+channel changes immediately and no tilt runs.
+
+the rest is css and svg: scanlines, vignette, noise, a radial ambient glow tinted to
+the current channel, a sticky note that changes colour with the channel, and the cable
+routed as one stroked path measured with a `ResizeObserver`. slap the tv after ten free
+hits on a channel and there is a one in twenty chance the glass breaks: internals,
+facets, smoke, and a reset button that rises out of the set after twenty seconds. the
+red power switch does nothing while the glass is broken, by design.
+
+## accessibility and honesty
+
+the outlet strip is a real nav with buttons, labels, and pressed state. the tv screen
+becomes a focusable button when it has no links inside it, and `s` slaps from anywhere.
+a polite live region announces the active channel and its content, the keep-out message
+uses an assertive one, and copying a contact link on mobile announces through a status
+region. there is a mute button in the corner, a `<noscript>` page with the name, role,
+links, and resume, and visible focus rings throughout.
+
+the home channel is still sample data shaped like the stygai-status story contract.
+wiring it to the real status service is the next step; until then it is labelled as
+sample data in the code, not presented as live telemetry.
+
+## decisions
+
+- **one client component.** the crt is an app inside a static site, so the interactive
+  surface is isolated to `src/components/CrtHome.tsx` while every case study and resume
+  stays static html.
+- **navigation is a physical object.** moving the plug between outlets is slower than a
+  nav bar, and that is the point: the site is a place, not a menu.
+- **audio is opt out, not forced.** sounds are short, preloaded, and muted globally from
+  one corner button that remembers the choice.
+- **motion is optional.** glitch clips, slap tilt, tape wiggle, and the hint pulse all
+  have a reduced-motion path.
+- **no component library.** the whole thing is native elements, a few small
+  components, and tokens in `globals.css`.
+
+## what i learned
+
+a static site does not have to look static. the build is still just html and js at the
+edge, but the browser can own a whole physical interaction model with pointer capture,
+web audio, and one measured svg path.
+
+the hard part was restraint. every channel wanted a new animation, every interaction
+wanted a sound. the version that shipped starts unplugged, points at the plug with a
+faint pulse, and lets the tv be broken, muted, or ignored.
+
+## links
+
+- [awalehassan.com](https://awalehassan.com)
+- [github.com/awaleha/crt-homepage](https://github.com/awaleha/crt-homepage)
