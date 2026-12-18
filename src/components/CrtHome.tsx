@@ -7,21 +7,30 @@ import {
   useState,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
+  type RefObject,
 } from "react";
 import { MOCK_STORIES, type MockItem, type MockStory } from "@/lib/mock-stories";
-import {
-  about,
-  friends,
-  gallery,
-  projects,
-  type Project,
-} from "@/resources/content";
+import { about, friends, gallery, projects, type Project } from "@/resources/content";
 
 const NOISE_BG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`;
 
 const CLIP_COUNT = 3;
+const CLIP_MS = 150;
 const SLIDE_MS = 340;
 const SNAP_RADIUS = 72;
+const IDLE_MS = 45000;
+const BREAKER_WINDOW_MS = 4000;
+const BREAKER_EVENTS = 5;
+const SWING_L = 46;
+const SWING_G = 2600;
+const SWING_DAMPING = 1.05;
+const LOGO_COLORS = [
+  "var(--color-cyan)",
+  "var(--color-green)",
+  "var(--color-amber)",
+  "var(--color-violet)",
+  "var(--color-warn)",
+];
 
 const OUTLETS = [
   { key: "home", label: "home" },
@@ -204,6 +213,87 @@ function routedPath(pts: Array<[number, number]>, radius: number) {
   const last = pts[pts.length - 1];
   d += ` L ${last[0].toFixed(1)} ${last[1].toFixed(1)}`;
   return d;
+}
+
+function IdleLogo({
+  hostRef,
+  accent,
+}: { hostRef: RefObject<HTMLDivElement | null>; accent: string }) {
+  const logoRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const logo = logoRef.current;
+    const host = hostRef.current;
+    if (!logo || !host) return;
+    let colorIdx = Math.max(0, LOGO_COLORS.indexOf(accent));
+    logo.style.color = LOGO_COLORS[colorIdx] ?? LOGO_COLORS[0];
+    let maxX = Math.max(0, host.clientWidth - logo.offsetWidth);
+    let maxY = Math.max(0, host.clientHeight - logo.offsetHeight);
+    let x = maxX / 2;
+    let y = maxY / 2;
+    const speed = 110;
+    const ratio = 0.76;
+    let vx = (Math.random() < 0.5 ? -1 : 1) * speed * ratio;
+    let vy = (Math.random() < 0.5 ? -1 : 1) * speed * Math.sqrt(1 - ratio * ratio);
+    logo.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+
+    const ro = new ResizeObserver(() => {
+      maxX = Math.max(0, host.clientWidth - logo.offsetWidth);
+      maxY = Math.max(0, host.clientHeight - logo.offsetHeight);
+    });
+    ro.observe(host);
+
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+      last = now;
+      x += vx * dt;
+      y += vy * dt;
+      let hitX = false;
+      let hitY = false;
+      if (x <= 0) {
+        x = 0;
+        vx = Math.abs(vx);
+        hitX = true;
+      } else if (x >= maxX) {
+        x = maxX;
+        vx = -Math.abs(vx);
+        hitX = true;
+      }
+      if (y <= 0) {
+        y = 0;
+        vy = Math.abs(vy);
+        hitY = true;
+      } else if (y >= maxY) {
+        y = maxY;
+        vy = -Math.abs(vy);
+        hitY = true;
+      }
+      if (hitX && hitY) {
+        colorIdx = (colorIdx + 1) % LOGO_COLORS.length;
+        logo.style.color = LOGO_COLORS[colorIdx];
+      }
+      logo.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [hostRef, accent]);
+
+  return (
+    <div
+      ref={logoRef}
+      aria-hidden
+      className="pointer-events-none absolute left-0 top-0 z-[18] select-none whitespace-nowrap font-display text-[1.05rem] font-bold tracking-tight opacity-90 sm:text-2xl"
+      style={{ textShadow: "0 0 16px currentColor", willChange: "transform" }}
+    >
+      awalehassan.com
+    </div>
+  );
 }
 
 type WireLayout = {
@@ -495,8 +585,7 @@ function StickyNote({ color, compact = false }: { color: string; compact?: boole
       <div
         className="relative"
         style={{
-          filter:
-            "drop-shadow(0 18px 24px rgba(0,0,0,.6)) drop-shadow(0 3px 4px rgba(0,0,0,.35))",
+          filter: "drop-shadow(0 18px 24px rgba(0,0,0,.6)) drop-shadow(0 3px 4px rgba(0,0,0,.35))",
         }}
       >
         <div
@@ -582,11 +671,17 @@ export default function CrtHome() {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [broken, setBroken] = useState<Broken | null>(null);
   const [showReset, setShowReset] = useState(false);
+  const [vHold, setVHold] = useState(false);
+  const [tripped, setTripped] = useState(false);
+  const [flash, setFlash] = useState(0);
+  const [screensaver, setScreensaver] = useState(false);
   const [wires, setWires] = useState<WirePaths | null>(null);
   const clipRef = useRef(0);
   const idRef = useRef(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const tvRef = useRef<HTMLDivElement>(null);
+  const screenRef = useRef<HTMLDivElement>(null);
+  const plugRef = useRef<HTMLButtonElement>(null);
   const cordRef = useRef<HTMLElement>(null);
   const socketRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const lastOutletRef = useRef(0);
@@ -599,10 +694,15 @@ export default function CrtHome() {
     grabX: number;
     grabY: number;
     moved: boolean;
+    lastX: number;
+    lastT: number;
+    vx: number;
   } | null>(null);
   const suppressClickRef = useRef(false);
   const tiltRef = useRef<Animation | null>(null);
   const freeHitsRef = useRef(10);
+  const swingRef = useRef({ angle: 0, vel: 0.9 });
+  const breakerEventsRef = useRef<number[]>([]);
   const resetBtnRef = useRef<HTMLButtonElement>(null);
   const slapAudiosRef = useRef<HTMLAudioElement[]>([]);
   const staticAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -628,7 +728,9 @@ export default function CrtHome() {
   const nextIdx = transition ? transition.to : (channel + 1) % totalChannels;
   const nextColor = channelColor(source, nextIdx);
   const plugged = plugOutlet !== null;
-  const on = powered && plugged;
+  const energized = plugged && !tripped;
+  const on = powered && energized;
+  const vHoldActive = vHold && on && !broken && !reducedMotion;
   const osdLabel =
     source === "home" && story
       ? story.label
@@ -702,6 +804,44 @@ export default function CrtHome() {
     showOsd("keep out.");
     setTapeWiggle((n) => n + 1);
   }, [showOsd]);
+
+  const startVHold = useCallback(() => {
+    if (reducedMotionRef.current || vHold) return;
+    setVHold(true);
+    showOsd("v-hold");
+  }, [vHold, showOsd]);
+
+  const fixVHold = useCallback(() => {
+    if (!vHold) return;
+    setVHold(false);
+    playSlap();
+    showOsd("picture locked");
+  }, [vHold, playSlap, showOsd]);
+
+  const tripBreaker = useCallback(() => {
+    if (tripped) return;
+    breakerEventsRef.current = [];
+    setTransition(null);
+    setSlide(null);
+    setTripped(true);
+    playClick();
+    playStatic();
+    showOsd("breaker tripped");
+  }, [tripped, playClick, playStatic, showOsd]);
+
+  const registerPlugIn = useCallback(() => {
+    const now = performance.now();
+    const recent = breakerEventsRef.current.filter((t) => now - t <= BREAKER_WINDOW_MS);
+    recent.push(now);
+    breakerEventsRef.current = recent;
+    if (recent.length >= BREAKER_EVENTS) tripBreaker();
+  }, [tripBreaker]);
+
+  const kickSwing = (vx: number) => {
+    swingRef.current.angle = 0;
+    const clamped = Math.max(-3, Math.min(3, vx));
+    swingRef.current.vel = Math.abs(clamped) > 0.2 ? clamped : Math.random() < 0.5 ? -0.8 : 0.8;
+  };
 
   const toggleMuted = useCallback(() => {
     const next = !mutedRef.current;
@@ -816,21 +956,13 @@ export default function CrtHome() {
 
   const slapTV = useCallback(
     (point?: { clientX: number; clientY: number }) => {
-      if (transition || !on || broken) return;
-      if (source === "home") {
-        changeItem(1);
-        setSlide(null);
-      } else if (source === "work") {
-        setWorkPage((p) => (p + 1) % 3);
-      } else if (source === "about") {
-        if (Math.random() < 1 / 3) setAboutFlipped((f) => !f);
-      }
-      playSlap();
+      if (transition || broken) return;
+      if (!plugged || tripped) return;
       const el = tvRef.current;
+      let frac = 0.5;
+      let fracY = 0.4;
       if (el) {
         const rect = el.getBoundingClientRect();
-        let frac = 0.5;
-        let fracY = 0.4;
         if (point) {
           frac = Math.min(1, Math.max(0, (point.clientX - rect.left) / rect.width));
           fracY = Math.min(1, Math.max(0, (point.clientY - rect.top) / rect.height));
@@ -849,6 +981,27 @@ export default function CrtHome() {
             { duration: 100, easing: "ease-out" },
           );
         }
+      }
+      // a slap wakes a plugged-in tv that is switched off
+      if (!powered) {
+        playSlap();
+        setPowered(true);
+        idRef.current += 1;
+        setFlash(idRef.current);
+        return;
+      }
+      if (source === "home") {
+        changeItem(1);
+        setSlide(null);
+      } else if (source === "work") {
+        setWorkPage((p) => (p + 1) % 3);
+      } else if (source === "about") {
+        if (Math.random() < 1 / 3) setAboutFlipped((f) => !f);
+      }
+      playSlap();
+      const topHit = Boolean(point && fracY <= 0.17);
+      let shattered = false;
+      if (el) {
         // 10 free hits after each channel change; after that, 1 in 20 breaks the glass
         if (freeHitsRef.current > 0) {
           freeHitsRef.current -= 1;
@@ -857,15 +1010,28 @@ export default function CrtHome() {
           const by = fracY * 75;
           setBroken({ x: bx, y: by, ...buildBreak(bx, by) });
           playBreak();
+          shattered = true;
         }
       }
+      if (topHit && !shattered) startVHold();
     },
-    [source, changeItem, transition, on, broken, playSlap, playBreak],
+    [
+      source,
+      changeItem,
+      transition,
+      broken,
+      plugged,
+      tripped,
+      powered,
+      playSlap,
+      playBreak,
+      startVHold,
+    ],
   );
 
   const togglePower = () => {
     playClick();
-    if (broken) return;
+    if (broken || tripped) return;
     if (powered) {
       setTransition(null);
       setSlide(null);
@@ -897,6 +1063,7 @@ export default function CrtHome() {
 
   const settleOnOutlet = useCallback(
     (target: number) => {
+      registerPlugIn();
       const prev = lastOutletRef.current;
       lastOutletRef.current = target;
       setPlugOutlet(target);
@@ -921,7 +1088,7 @@ export default function CrtHome() {
       }
       freeHitsRef.current = 10;
     },
-    [playPlug, playStatic],
+    [playPlug, playStatic, registerPlugIn],
   );
 
   const selectOutlet = useCallback(
@@ -941,6 +1108,7 @@ export default function CrtHome() {
     if (plugOutlet !== null) {
       lastOutletRef.current = plugOutlet;
       const p = wires?.plug;
+      kickSwing((Math.random() < 0.5 ? -1 : 1) * (1.1 + Math.random() * 0.5));
       setPlugOutlet(null);
       setPlugFree(p ? { x: p.x, y: p.y + 26 } : null);
       setDragOver(null);
@@ -950,6 +1118,7 @@ export default function CrtHome() {
       } catch {}
     } else {
       const target = lastOutletRef.current;
+      registerPlugIn();
       setPlugOutlet(target);
       setPlugFree(null);
       setDragOver(null);
@@ -975,15 +1144,29 @@ export default function CrtHome() {
       grabX: e.clientX - rect.left,
       grabY: e.clientY - rect.top,
       moved: false,
+      lastX: e.clientX,
+      lastT: performance.now(),
+      vx: 0,
     };
   };
 
   const onPlugPointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
     const meta = dragMetaRef.current;
     if (!meta || meta.pointerId !== e.pointerId) return;
+    const now = performance.now();
+    if (meta.moved && meta.lastT) {
+      const dt = Math.max(0.008, (now - meta.lastT) / 1000);
+      const inst = (e.clientX - meta.lastX) / dt;
+      meta.vx = meta.vx * 0.7 + inst * 0.3;
+    }
+    meta.lastX = e.clientX;
+    meta.lastT = now;
     if (!meta.moved) {
       if (Math.hypot(e.clientX - meta.startX, e.clientY - meta.startY) < 5) return;
       meta.moved = true;
+      meta.vx = 0;
+      meta.lastX = e.clientX;
+      meta.lastT = now;
       setDragging(true);
       if (plugOutlet !== null) {
         lastOutletRef.current = plugOutlet;
@@ -1053,6 +1236,7 @@ export default function CrtHome() {
     setDragOver(null);
     if (within && OUTLETS[near.index].key === "friends") {
       rejectFriends();
+      kickSwing(meta.vx / 500);
       setPlugOutlet(null);
       setPlugFree(null);
       playPlug("out");
@@ -1061,6 +1245,7 @@ export default function CrtHome() {
     if (within) {
       settleOnOutlet(near.index);
     } else {
+      kickSwing(meta.vx / 500);
       setPlugOutlet(null);
       setPlugFree({ x, y });
     }
@@ -1070,6 +1255,12 @@ export default function CrtHome() {
     setBroken(null);
     setShowReset(false);
     setPowered(true);
+    setVHold(false);
+    setTripped(false);
+    setScreensaver(false);
+    breakerEventsRef.current = [];
+    swingRef.current.angle = 0;
+    swingRef.current.vel = 0;
     setPlugOutlet(lastOutletRef.current);
     setPlugFree(null);
     setDragOver(null);
@@ -1086,15 +1277,33 @@ export default function CrtHome() {
     freeHitsRef.current = 10;
   };
 
+  const resetBreaker = () => {
+    if (!tripped) return;
+    breakerEventsRef.current = [];
+    setTripped(false);
+    playClick();
+    if (powered && plugged) {
+      idRef.current += 1;
+      setFlash(idRef.current);
+      playStatic();
+      showOsd("power restored");
+    }
+  };
+
   // warm the glitch clips so they start instantly on the first channel change
   useEffect(() => {
     for (let i = 1; i <= CLIP_COUNT; i += 1) {
-      const v = document.createElement("video");
-      v.preload = "auto";
-      v.muted = true;
-      v.src = `/mock/glitch-${i}.mp4`;
-      v.load();
+      const img = new Image();
+      img.src = `/mock/glitch-${i}.webp`;
     }
+  }, []);
+
+  // mix the tv's sounds with whatever else is playing (and respect the silent switch)
+  useEffect(() => {
+    try {
+      const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+      if (session) session.type = "ambient";
+    } catch {}
   }, []);
 
   // restore mute, watch reduced-motion preference
@@ -1158,7 +1367,8 @@ export default function CrtHome() {
       if (!tv || !root) return;
       const sizeIndex = plugOutlet ?? lastOutletRef.current;
       const sizeSock = socketRefs.current[sizeIndex]?.getBoundingClientRect();
-      const sock = plugOutlet !== null ? socketRefs.current[plugOutlet]?.getBoundingClientRect() : sizeSock;
+      const sock =
+        plugOutlet !== null ? socketRefs.current[plugOutlet]?.getBoundingClientRect() : sizeSock;
       if (!sizeSock || !sock) return;
       const layout: WireLayout = {
         tvRight: tv.right - root.left,
@@ -1236,9 +1446,76 @@ export default function CrtHome() {
 
   useEffect(() => {
     if (!transition) return;
-    const id = window.setTimeout(() => completeTransition(transition.id), 800);
+    const id = window.setTimeout(() => completeTransition(transition.id), CLIP_MS);
     return () => window.clearTimeout(id);
   }, [transition, completeTransition]);
+
+  // vertical hold is motion, so drop it if the preference flips mid-roll
+  useEffect(() => {
+    if (reducedMotion) setVHold(false);
+  }, [reducedMotion]);
+
+  // idle screensaver: bouncing logo after a quiet minute, any input wakes the tv
+  useEffect(() => {
+    if (!on || broken || reducedMotion) {
+      setScreensaver(false);
+      return;
+    }
+    let timer: number | null = null;
+    const arm = () => {
+      setScreensaver(false);
+      if (timer !== null) window.clearTimeout(timer);
+      timer = window.setTimeout(() => setScreensaver(true), IDLE_MS);
+    };
+    arm();
+    const events: Array<keyof WindowEventMap> = [
+      "pointermove",
+      "pointerdown",
+      "keydown",
+      "wheel",
+      "touchstart",
+    ];
+    for (const ev of events) window.addEventListener(ev, arm, { passive: true });
+    return () => {
+      if (timer !== null) window.clearTimeout(timer);
+      for (const ev of events) window.removeEventListener(ev, arm);
+    };
+  }, [on, broken, reducedMotion]);
+
+  // a hanging plug swings on its cord until it comes to rest
+  useEffect(() => {
+    const el = plugRef.current;
+    if (!el) return;
+    if (plugged || dragging || reducedMotion) {
+      el.style.transform = "";
+      return;
+    }
+    const state = swingRef.current;
+    const k = SWING_G / SWING_L;
+    let raf = 0;
+    let last = performance.now();
+    const step = (now: number) => {
+      const dt = Math.min(0.033, Math.max(0.001, (now - last) / 1000));
+      last = now;
+      const acc = -k * Math.sin(state.angle) - SWING_DAMPING * state.vel;
+      state.vel += acc * dt;
+      state.angle += state.vel * dt;
+      if (Math.abs(state.angle) > 0.55) {
+        state.angle = Math.sign(state.angle) * 0.55;
+        state.vel *= -0.35;
+      }
+      el.style.transform = `rotate(${((state.angle * 180) / Math.PI).toFixed(2)}deg)`;
+      if (Math.abs(state.angle) > 0.0006 || Math.abs(state.vel) > 0.0006) {
+        raf = requestAnimationFrame(step);
+      } else {
+        state.angle = 0;
+        state.vel = 0;
+        el.style.transform = "";
+      }
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [plugged, dragging, reducedMotion, wires]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -1272,9 +1549,16 @@ export default function CrtHome() {
         return;
       }
       if (event.key === "s" || event.key === "S") {
-        if (!on || broken || transition) return;
+        if (!energized || broken || transition) return;
         event.preventDefault();
         slapTV();
+        return;
+      }
+      if (event.key === "v" || event.key === "V") {
+        if (!energized || broken) return;
+        event.preventDefault();
+        if (vHold) fixVHold();
+        else startVHold();
         return;
       }
       if (event.key === "m" || event.key === "M") {
@@ -1289,7 +1573,21 @@ export default function CrtHome() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [changeChannel, changeItem, slapTV, selectOutlet, toggleMuted, on, broken, transition, source]);
+  }, [
+    changeChannel,
+    changeItem,
+    slapTV,
+    selectOutlet,
+    toggleMuted,
+    on,
+    energized,
+    broken,
+    transition,
+    source,
+    vHold,
+    fixVHold,
+    startVHold,
+  ]);
 
   const incomingAnim = slide
     ? slide.dir === 1
@@ -1301,35 +1599,37 @@ export default function CrtHome() {
   const screenButton = on && !broken && !transition && !screenHasControls;
   const liveText = !plugged
     ? "tv unplugged. drag the plug to an outlet, or press 1 to 5 to tune in."
-    : !powered
-      ? "tv off."
-      : broken
-        ? "tv broken. a reset button appears after 20 seconds."
-        : source === "home" && story && item
-          ? `home, channel ${channel + 1} of ${totalChannels}, ${story.label}: ${item.label} ${item.value}${item.unit ?? ""}. ${item.note ?? story.sentence ?? ""}`
-          : source === "work" && project
-            ? `work, channel ${channel + 1} of ${totalChannels}, ${project.title}, screen ${workPage + 1} of 3: ${
-                workPage === 0
-                  ? project.status
-                  : workPage === 1
-                    ? project.summary
-                    : "repo and case study links"
-              }`
-            : source === "about"
-              ? `about, channel ${channel + 1} of 3: ${
-                  channel === 0
-                    ? aboutPaused
-                      ? "about, scroll paused"
-                      : "about, scrolling"
-                    : channel === 1
-                      ? "resume"
-                      : "contact"
+    : tripped
+      ? "surge protector tripped. press the reset breaker on the strip."
+      : !powered
+        ? "tv off."
+        : broken
+          ? "tv broken. a reset button appears after 20 seconds."
+          : source === "home" && story && item
+            ? `home, channel ${channel + 1} of ${totalChannels}, ${story.label}: ${item.label} ${item.value}${item.unit ?? ""}. ${item.note ?? story.sentence ?? ""}`
+            : source === "work" && project
+              ? `work, channel ${channel + 1} of ${totalChannels}, ${project.title}, screen ${workPage + 1} of 3: ${
+                  workPage === 0
+                    ? project.status
+                    : workPage === 1
+                      ? project.summary
+                      : "repo and case study links"
                 }`
-              : source === "friends" && friendApp
-                ? `friends, channel ${channel + 1} of ${totalChannels}, ${friendApp.name}, ${friendApp.status}. ${friendApp.description} hosted at ${friendApp.host}.`
-                : source === "gallery" && photo
-                  ? `gallery, photo ${channel + 1} of ${totalChannels}: ${photo.caption}`
-                  : "";
+              : source === "about"
+                ? `about, channel ${channel + 1} of 3: ${
+                    channel === 0
+                      ? aboutPaused
+                        ? "about, scroll paused"
+                        : "about, scrolling"
+                      : channel === 1
+                        ? "resume"
+                        : "contact"
+                  }`
+                : source === "friends" && friendApp
+                  ? `friends, channel ${channel + 1} of ${totalChannels}, ${friendApp.name}, ${friendApp.status}. ${friendApp.description} hosted at ${friendApp.host}.`
+                  : source === "gallery" && photo
+                    ? `gallery, photo ${channel + 1} of ${totalChannels}: ${photo.caption}`
+                    : "";
 
   return (
     <div
@@ -1347,8 +1647,9 @@ export default function CrtHome() {
       />
 
       <p id="crt-help" className="sr-only">
-        keyboard shortcuts: press 1 to 5 to plug the tv into an outlet, s to slap the tv, m to
-        mute sound, space or up and down to change channel, and left or right for the home stats.
+        keyboard shortcuts: press 1 to 5 to plug the tv into an outlet, s to slap the tv, v to
+        toggle vertical hold, m to mute sound, space or up and down to change channel, and left or
+        right for the home stats.
       </p>
       <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {liveText}
@@ -1395,7 +1696,7 @@ export default function CrtHome() {
         <nav
           ref={cordRef}
           aria-label="site"
-          className="ml-auto flex items-center gap-1 rounded-[0.75rem] border border-line bg-[linear-gradient(180deg,#2c3542_0%,#1a212b_45%,#0e131a_100%)] p-1 shadow-[0_3px_0_#04070a,0_16px_34px_-14px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.14),inset_0_-2px_4px_rgba(0,0,0,.5)] sm:gap-1.5 sm:p-1.5"
+          className="ml-auto flex items-center gap-0.5 rounded-[0.75rem] border border-line bg-[linear-gradient(180deg,#2c3542_0%,#1a212b_45%,#0e131a_100%)] p-1 shadow-[0_3px_0_#04070a,0_16px_34px_-14px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.14),inset_0_-2px_4px_rgba(0,0,0,.5)] sm:gap-1.5 sm:p-1.5"
         >
           {OUTLETS.map((item, i) => {
             const blocked = item.key === "friends";
@@ -1500,6 +1801,29 @@ export default function CrtHome() {
               {powered ? "I" : "O"}
             </span>
           </button>
+
+          <button
+            type="button"
+            onClick={resetBreaker}
+            disabled={!tripped}
+            aria-label={tripped ? "reset the tripped breaker" : "breaker ok"}
+            title={tripped ? "reset breaker" : "breaker"}
+            className={`flex h-9 w-[1.1rem] shrink-0 items-center justify-center rounded-[4px] border p-[2px] transition-colors sm:h-11 sm:w-5 ${
+              tripped
+                ? "cursor-pointer border-[#7f1d1d] bg-[linear-gradient(180deg,#3a1b1b,#1d0d0d)] shadow-[0_0_12px_rgba(248,113,113,.55),inset_0_2px_3px_rgba(0,0,0,.8)]"
+                : "cursor-default border-[#3f3d38] bg-[linear-gradient(180deg,#33322f,#1d1c1a)] shadow-[inset_0_2px_3px_rgba(0,0,0,.8),0_1px_0_rgba(255,255,255,.14)]"
+            }`}
+          >
+            <span
+              className={`grid h-full w-full place-items-center rounded-[3px] font-mono text-[0.42rem] font-bold transition-all duration-200 sm:text-[0.5rem] ${
+                tripped
+                  ? "-translate-y-[2px] bg-[linear-gradient(180deg,#ff6b5e_0%,#e02424_55%,#a80f0f_100%)] text-white shadow-[0_0_10px_rgba(248,113,113,.8),inset_0_1px_0_rgba(255,255,255,.45)]"
+                  : "bg-[linear-gradient(180deg,#7a1c1c,#3a0b0b)] text-red-200/35 shadow-[inset_0_1px_2px_rgba(0,0,0,.6)]"
+              }`}
+            >
+              R
+            </span>
+          </button>
         </nav>
       </header>
 
@@ -1518,10 +1842,10 @@ export default function CrtHome() {
             strokeLinecap="round"
             strokeLinejoin="round"
             style={{
-              filter: plugged
+              filter: energized
                 ? "drop-shadow(0 0 2px rgba(34,211,238,.95)) drop-shadow(0 0 7px rgba(34,211,238,.55))"
                 : "none",
-              opacity: plugged ? 1 : 0.78,
+              opacity: energized ? 1 : 0.78,
               transition: "opacity 200ms ease, filter 200ms ease",
             }}
           />
@@ -1531,13 +1855,14 @@ export default function CrtHome() {
             strokeWidth="0.8"
             strokeLinecap="round"
             strokeLinejoin="round"
-            style={{ opacity: plugged ? 0.75 : 0.35 }}
+            style={{ opacity: energized ? 0.75 : 0.35 }}
           />
         </svg>
       ) : null}
 
       {wires ? (
         <button
+          ref={plugRef}
           type="button"
           onClick={() => {
             if (suppressClickRef.current) return;
@@ -1561,7 +1886,7 @@ export default function CrtHome() {
                 ? "drag to an outlet"
                 : `click to plug in, or drag to an outlet`
           }
-          className="fixed z-30 touch-none cursor-grab border-0 bg-transparent p-0 transition-[filter] duration-150 hover:brightness-110 active:cursor-grabbing"
+          className="fixed z-30 origin-bottom touch-none cursor-grab border-0 bg-transparent p-0 transition-[filter] duration-150 hover:brightness-110 active:cursor-grabbing"
           style={{
             left: wires.plug.x,
             top: wires.plug.y,
@@ -1609,6 +1934,7 @@ export default function CrtHome() {
             className="relative z-10 w-full max-w-[calc(100%-3rem)] origin-bottom cursor-pointer rounded-[1.8rem] border border-line bg-[linear-gradient(180deg,#1c232d_0%,#11161e_45%,#0a0e14_100%)] p-2.5 shadow-[0_40px_90px_-24px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)] sm:max-w-[46rem] sm:rounded-[2.2rem] sm:p-4"
           >
             <div
+              ref={screenRef}
               onClick={(e) => {
                 e.stopPropagation();
                 slapTV(e);
@@ -1628,149 +1954,170 @@ export default function CrtHome() {
               title="slap it"
               className="relative aspect-[4/3] cursor-pointer overflow-hidden rounded-[1.5rem] border-[5px] border-[#04070a] bg-[radial-gradient(120%_120%_at_50%_38%,#0d141c_0%,#070b10_68%,#030508_100%)] shadow-[inset_0_0_60px_18px_rgba(0,0,0,.75)] [container-type:inline-size] animate-[mock-crt-on_.7s_ease-out_both] sm:rounded-[1.9rem] sm:border-[7px]"
             >
-              {photo && on && !broken ? (
-                <>
-                  <img
-                    src={photo.src}
-                    alt={photo.alt}
-                    className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-                  />
-                  <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.55)_0%,transparent_30%,transparent_68%,rgba(0,0,0,.62)_100%)]" />
-                </>
-              ) : null}
+              <div className={`absolute inset-0 ${vHoldActive ? "crt-vhold" : ""}`}>
+                {photo && on && !broken ? (
+                  <>
+                    <img
+                      src={photo.src}
+                      alt={photo.alt}
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.55)_0%,transparent_30%,transparent_68%,rgba(0,0,0,.62)_100%)]" />
+                  </>
+                ) : null}
 
-              {/* picture: starting channel stays up until the glitch clip ends */}
-              <div
-                key={`${source}-${channel}-${channelEpoch}`}
-                className={`absolute inset-0 z-10 flex flex-col p-[5.5%] ${
-                  source === "gallery" ? "text-white" : "text-ink"
-                } ${on && !broken ? "" : "hidden"}`}
-                style={
-                  source === "gallery"
-                    ? { background: "transparent" }
-                    : {
-                        background: `radial-gradient(120% 120% at 50% 38%, color-mix(in srgb, ${accent} 88%, white) 0%, ${accent} 55%, color-mix(in srgb, ${accent} 76%, black) 100%)`,
-                      }
-                }
-              >
+                {/* picture: starting channel stays up until the glitch clip ends */}
                 <div
-                  className={`relative z-10 flex items-center justify-between font-mono text-[0.6rem] font-bold uppercase tracking-[0.16em] sm:text-[0.72rem] ${
-                    photo ? "text-white" : ""
-                  }`}
+                  key={`${source}-${channel}-${channelEpoch}`}
+                  className={`absolute inset-0 z-10 flex flex-col p-[5.5%] ${
+                    source === "gallery" ? "text-white" : "text-ink"
+                  } ${on && !broken ? "" : "hidden"}`}
+                  style={
+                    source === "gallery"
+                      ? { background: "transparent" }
+                      : {
+                          background: `radial-gradient(120% 120% at 50% 38%, color-mix(in srgb, ${accent} 88%, white) 0%, ${accent} 55%, color-mix(in srgb, ${accent} 76%, black) 100%)`,
+                        }
+                  }
                 >
-                  <span
-                    style={photo ? undefined : { textShadow: "0 0 8px rgba(255,255,255,.35)" }}
-                  >
-                    ch {ch}
-                  </span>
-                  <span
-                    className={`flex items-center gap-2 ${photo ? "text-white/90" : "text-ink/90"}`}
+                  <div
+                    className={`relative z-10 flex items-center justify-between font-mono text-[0.6rem] font-bold uppercase tracking-[0.16em] sm:text-[0.72rem] ${
+                      photo ? "text-white" : ""
+                    }`}
                   >
                     <span
-                      aria-hidden
-                      className={`size-1.5 rounded-full ${photo ? "bg-white" : "bg-ink"}`}
-                    />
-                    {osdLabel}
-                  </span>
-                </div>
+                      style={photo ? undefined : { textShadow: "0 0 8px rgba(255,255,255,.35)" }}
+                    >
+                      ch {ch}
+                    </span>
+                    <span
+                      className={`flex items-center gap-2 ${photo ? "text-white/90" : "text-ink/90"}`}
+                    >
+                      <span
+                        aria-hidden
+                        className={`size-1.5 rounded-full ${photo ? "bg-white" : "bg-ink"}`}
+                      />
+                      {osdLabel}
+                    </span>
+                  </div>
 
-                <div className="relative z-10 flex min-h-0 flex-1 flex-col">
-                  {source === "home" && story && item ? (
-                    <div className="relative min-h-0 flex-1">
-                      {slide ? (
+                  <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+                    {source === "home" && story && item ? (
+                      <div className="relative min-h-0 flex-1">
+                        {slide ? (
+                          <div
+                            key={`out-${slide.id}`}
+                            aria-hidden
+                            className={`absolute inset-0 ${
+                              slide.dir === 1
+                                ? "animate-[mock-slide-out-left_.34s_ease-out_both]"
+                                : "animate-[mock-slide-out-right_.34s_ease-out_both]"
+                            }`}
+                          >
+                            <StatFace
+                              story={MOCK_STORIES[slide.storyIndex]}
+                              item={MOCK_STORIES[slide.storyIndex].items[slide.itemIndex]}
+                            />
+                          </div>
+                        ) : null}
                         <div
-                          key={`out-${slide.id}`}
-                          aria-hidden
-                          className={`absolute inset-0 ${
-                            slide.dir === 1
-                              ? "animate-[mock-slide-out-left_.34s_ease-out_both]"
-                              : "animate-[mock-slide-out-right_.34s_ease-out_both]"
-                          }`}
+                          key={`in-${channel}-${itemIndex}-${slide ? slide.id : "idle"}`}
+                          className={`absolute inset-0 ${incomingAnim}`}
                         >
-                          <StatFace
-                            story={MOCK_STORIES[slide.storyIndex]}
-                            item={MOCK_STORIES[slide.storyIndex].items[slide.itemIndex]}
-                          />
+                          <StatFace story={story} item={item} />
                         </div>
-                      ) : null}
-                      <div
-                        key={`in-${channel}-${itemIndex}-${slide ? slide.id : "idle"}`}
-                        className={`absolute inset-0 ${incomingAnim}`}
-                      >
-                        <StatFace story={story} item={item} />
                       </div>
-                    </div>
-                  ) : null}
+                    ) : null}
 
-                  {source === "work" && project ? (
-                    <div
-                      key={`work-${channel}-${workPage}`}
-                      className="flex min-h-0 flex-1 flex-col animate-[mock-fade_.22s_ease]"
-                    >
-                      <ProjectFace project={project} page={workPage} />
-                    </div>
-                  ) : null}
+                    {source === "work" && project ? (
+                      <div
+                        key={`work-${channel}-${workPage}`}
+                        className="flex min-h-0 flex-1 flex-col animate-[mock-fade_.22s_ease]"
+                      >
+                        <ProjectFace project={project} page={workPage} />
+                      </div>
+                    ) : null}
 
-                  {source === "about" ? (
-                    <div
-                      className={`relative flex min-h-0 flex-1 flex-col transition-transform duration-200 ${
-                        aboutFlipped ? "rotate-180" : ""
-                      }`}
-                    >
-                      {channel === 0 ? (
-                        <div
-                          role="button"
-                          tabIndex={0}
-                          aria-pressed={aboutPaused}
-                          aria-label={aboutPaused ? "resume the about scroll" : "pause the about scroll"}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setAboutPaused((p) => !p);
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
+                    {source === "about" ? (
+                      <div
+                        className={`relative flex min-h-0 flex-1 flex-col transition-transform duration-200 ${
+                          aboutFlipped ? "rotate-180" : ""
+                        }`}
+                      >
+                        {channel === 0 ? (
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            aria-pressed={aboutPaused}
+                            aria-label={
+                              aboutPaused ? "resume the about scroll" : "pause the about scroll"
+                            }
+                            onClick={(e) => {
                               e.stopPropagation();
                               setAboutPaused((p) => !p);
-                            }
-                          }}
-                          className="relative min-h-0 flex-1 cursor-pointer overflow-hidden"
-                          style={{
-                            maskImage:
-                              "linear-gradient(180deg, transparent 0%, black 12%, black 88%, transparent 100%)",
-                            WebkitMaskImage:
-                              "linear-gradient(180deg, transparent 0%, black 12%, black 88%, transparent 100%)",
-                          }}
-                        >
-                          <AboutCredits paused={aboutPaused} />
-                          {aboutPaused ? (
-                            <span className="pointer-events-none absolute bottom-2 right-2 rounded-[3px] bg-black/70 px-2 py-0.5 font-mono text-[0.55rem] font-bold uppercase tracking-[0.12em] text-white/90">
-                              paused
-                            </span>
-                          ) : null}
-                        </div>
-                      ) : null}
-                      {channel === 1 ? <AboutResume /> : null}
-                      {channel === 2 ? <AboutContact onCopy={copyContact} /> : null}
-                    </div>
-                  ) : null}
-
-                  {source === "friends" && friendApp ? <FriendFace app={friendApp} /> : null}
-
-                  {source === "gallery" && photo ? (
-                    <div className="flex min-h-0 flex-1 flex-col justify-end">
-                      <div className="flex items-end justify-between gap-3 font-mono text-[0.6rem] font-bold uppercase tracking-[0.1em] text-white/95 sm:text-[0.72rem]">
-                        <span className="rounded-[3px] bg-black/45 px-2 py-1 backdrop-blur-[2px]">
-                          {photo.caption}
-                        </span>
-                        <span className="rounded-[3px] bg-black/45 px-2 py-1 tabular-nums backdrop-blur-[2px]">
-                          {channel + 1} / {totalChannels}
-                        </span>
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setAboutPaused((p) => !p);
+                              }
+                            }}
+                            className="relative min-h-0 flex-1 cursor-pointer overflow-hidden"
+                            style={{
+                              maskImage:
+                                "linear-gradient(180deg, transparent 0%, black 12%, black 88%, transparent 100%)",
+                              WebkitMaskImage:
+                                "linear-gradient(180deg, transparent 0%, black 12%, black 88%, transparent 100%)",
+                            }}
+                          >
+                            <AboutCredits paused={aboutPaused} />
+                            {aboutPaused ? (
+                              <span className="pointer-events-none absolute bottom-2 right-2 rounded-[3px] bg-black/70 px-2 py-0.5 font-mono text-[0.55rem] font-bold uppercase tracking-[0.12em] text-white/90">
+                                paused
+                              </span>
+                            ) : null}
+                          </div>
+                        ) : null}
+                        {channel === 1 ? <AboutResume /> : null}
+                        {channel === 2 ? <AboutContact onCopy={copyContact} /> : null}
                       </div>
-                    </div>
-                  ) : null}
+                    ) : null}
+
+                    {source === "friends" && friendApp ? <FriendFace app={friendApp} /> : null}
+
+                    {source === "gallery" && photo ? (
+                      <div className="flex min-h-0 flex-1 flex-col justify-end">
+                        <div className="flex items-end justify-between gap-3 font-mono text-[0.6rem] font-bold uppercase tracking-[0.1em] text-white/95 sm:text-[0.72rem]">
+                          <span className="rounded-[3px] bg-black/45 px-2 py-1 backdrop-blur-[2px]">
+                            {photo.caption}
+                          </span>
+                          <span className="rounded-[3px] bg-black/45 px-2 py-1 tabular-nums backdrop-blur-[2px]">
+                            {channel + 1} / {totalChannels}
+                          </span>
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
               </div>
+
+              {vHoldActive ? (
+                <div
+                  aria-hidden
+                  className="crt-vhold-bar pointer-events-none absolute inset-x-0 z-[15]"
+                />
+              ) : null}
+
+              {screensaver && on && !broken && !transition ? (
+                <>
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 z-[17] bg-[#05080c]/90"
+                  />
+                  <IdleLogo hostRef={screenRef} accent={accent} />
+                </>
+              ) : null}
 
               {broken ? <BrokenInternals broken={broken} /> : null}
 
@@ -1803,21 +2150,21 @@ export default function CrtHome() {
 
               {/* 0.15s glitch clip, then the ending channel appears */}
               {transition && !reducedMotion ? (
-                <video
+                <img
                   key={transition.id}
-                  src={`/mock/glitch-${transition.clip + 1}.mp4`}
-                  autoPlay
-                  muted
-                  playsInline
-                  onEnded={() => completeTransition(transition.id)}
-                  onError={() => completeTransition(transition.id)}
-                  ref={(el) => {
-                    if (el) {
-                      el.muted = true;
-                      void el.play().catch(() => completeTransition(transition.id));
-                    }
-                  }}
-                  className="pointer-events-none absolute inset-0 z-30 h-full w-full object-cover"
+                  src={`/mock/glitch-${transition.clip + 1}.webp`}
+                  alt=""
+                  aria-hidden
+                  draggable={false}
+                  className="pointer-events-none absolute inset-0 z-30 h-full w-full select-none object-cover"
+                />
+              ) : null}
+
+              {flash > 0 ? (
+                <div
+                  key={flash}
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 z-[35] animate-[mock-flicker_.4s_ease-out_both] bg-[#dff6ff]"
                 />
               ) : null}
 
@@ -1836,10 +2183,16 @@ export default function CrtHome() {
               ) : null}
             </div>
 
-            {/* bottom casing: not a slap trigger */}
+            {/* bottom casing: not a slap trigger, except to lock the picture */}
             <div
-              onClick={(e) => e.stopPropagation()}
-              className="flex cursor-default items-center justify-between gap-3 px-2 pb-0.5 pt-3 sm:px-3 sm:pt-4"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (vHold) fixVHold();
+              }}
+              title={vHold ? "slap the bottom to lock the picture" : undefined}
+              className={`flex items-center justify-between gap-3 px-2 pb-0.5 pt-3 sm:px-3 sm:pt-4 ${
+                vHold ? "cursor-pointer" : "cursor-default"
+              }`}
             >
               <div className="flex items-center gap-2.5">
                 <span
@@ -1901,7 +2254,12 @@ export default function CrtHome() {
                 title="reset tv"
                 className="absolute bottom-full left-1/2 z-40 mb-2 flex size-12 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full border border-[#7f1d1d] bg-[radial-gradient(circle_at_35%_28%,#ff6b5e_0%,#e02424_55%,#991b1b_100%)] text-white shadow-[0_3px_0_#450a0a,0_0_22px_rgba(248,113,113,.55),inset_0_1px_0_rgba(255,255,255,.4)] transition-transform hover:scale-105 active:translate-y-[2px] sm:size-14"
               >
-                <svg viewBox="0 0 24 24" className="size-6 sm:size-7" fill="currentColor" aria-hidden>
+                <svg
+                  viewBox="0 0 24 24"
+                  className="size-6 sm:size-7"
+                  fill="currentColor"
+                  aria-hidden
+                >
                   <path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.1A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
                 </svg>
               </button>
