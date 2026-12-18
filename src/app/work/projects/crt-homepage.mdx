@@ -128,23 +128,32 @@ elements preloaded once, and every play path checks a mute flag first. mute live
 local storage, along with the last outlet, though the homepage always starts unplugged
 on home.
 
-motion does two jobs. the glitch clips are three short mp4 cuts played over the old
-channel while the channel state changes, so the order is always starting channel,
-glitch, ending channel. the slap tilt is a 100ms Web Animations API rotation away from
-wherever the screen was hit, then back. both respect `prefers-reduced-motion`; the
-channel changes immediately and no tilt runs.
+motion does two jobs. the glitch clips are three short silent animated webp cuts played
+over the old channel while the channel state changes, so the order is always starting
+channel, glitch, ending channel. they are images rather than video elements, so mobile
+browsers never draw playback controls over the glass or take over the audio session;
+the page also asks for an ambient audio session so its sounds mix with whatever else is
+playing. the slap tilt is a 100ms Web Animations API rotation away from wherever the
+screen was hit, then back. both respect `prefers-reduced-motion`; the channel changes
+immediately and no tilt runs.
 
 the rest is css and svg: scanlines, vignette, noise, a radial ambient glow tinted to
 the current channel, a sticky note that changes colour with the channel, and the cable
-routed as one stroked path measured with a `ResizeObserver`. slap the tv after ten free
-hits on a channel and there is a one in twenty chance the glass breaks: internals,
-facets, smoke, and a reset button that rises out of the set after twenty seconds. the
-red power switch does nothing while the glass is broken, by design.
+routed as one stroked path measured with a `ResizeObserver`. a few smaller rituals sit
+in the same component: slapping a plugged-in set that is switched off flickers it back
+on; slapping the top of the casing knocks the vertical hold loose until the bottom
+casing is slapped; leaving the tv alone lets a logo bounce across the glass; the
+dangling plug swings on its cord; and plugging in five times inside four seconds trips
+a breaker on the strip that has to be reset by hand. slap the tv after ten free hits on
+a channel and there is a one in twenty chance the glass breaks: internals, facets,
+smoke, and a reset button that rises out of the set after twenty seconds. the red power
+switch does nothing while the glass is broken, by design.
 
 ## accessibility and honesty
 
 the outlet strip is a real nav with buttons, labels, and pressed state. the tv screen
-becomes a focusable button when it has no links inside it, and `s` slaps from anywhere.
+becomes a focusable button when it has no links inside it, `s` slaps from anywhere, and
+`v` toggles vertical hold.
 a polite live region announces the active channel and its content, the keep-out message
 uses an assertive one, and copying a contact link on mobile announces through a status
 region. there is a mute button in the corner, a `<noscript>` page with the name, role,
@@ -163,8 +172,8 @@ sample data in the code, not presented as live telemetry.
   nav bar, and that is the point: the site is a place, not a menu.
 - **audio is opt out, not forced.** sounds are short, preloaded, and muted globally from
   one corner button that remembers the choice.
-- **motion is optional.** glitch clips, slap tilt, tape wiggle, and the hint pulse all
-  have a reduced-motion path.
+- **motion is optional.** glitch clips, slap tilt, tape wiggle, vertical hold, the idle
+  logo, plug swing, and the hint pulse all have a reduced-motion path.
 - **no component library.** the whole thing is native elements, a few small
   components, and tokens in `globals.css`.
 
