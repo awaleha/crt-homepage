@@ -44,6 +44,7 @@ function plugDims(sockW: number, sockH: number) {
 }
 const IDLE_MS = 45000;
 const PIXEL_DEAD_MS = 12000;
+const CHECKS_VISITS_KEY = "crt-checks-visits";
 const SAVER_SEEN_KEY = "crt-saver-seen";
 const SAVER_KEYS = ["stygai", "oldtown", "logo"] as const;
 type SaverKey = (typeof SAVER_KEYS)[number];
@@ -331,9 +332,11 @@ function buildWirePaths(plugLeft: number, plugTop: number, layout: WireLayout): 
   };
 }
 
-// the failing pixel on the care checks page: flickers, can die black on its own,
-// and falls away when clicked to uncover the hidden p button under it
+// the failing pixel on the care checks page. it only starts showing from the
+// second visit to the page, blinks in and out while alive, dies black on its
+// own if you stick around, and falls away when clicked to uncover the p button
 function ChecksGlitch({ onPlay }: { onPlay: () => void }) {
+  const [shown, setShown] = useState(false);
   const [dead, setDead] = useState(false);
   const [phase, setPhase] = useState<"pixel" | "falling" | "revealed">("pixel");
 
@@ -344,16 +347,37 @@ function ChecksGlitch({ onPlay }: { onPlay: () => void }) {
   }, [phase, dead]);
 
   useEffect(() => {
+    if (dead) setShown(true);
+  }, [dead]);
+
+  // blink in and out so catching it takes a little patience
+  useEffect(() => {
+    if (phase !== "pixel" || dead) return;
+    let id = 0;
+    const schedule = (next: boolean, delay: number) => {
+      id = window.setTimeout(() => {
+        setShown(next);
+        if (next) schedule(false, 900 + Math.random() * 1100);
+        else schedule(true, 1100 + Math.random() * 2100);
+      }, delay);
+    };
+    schedule(true, 700 + Math.random() * 1300);
+    return () => window.clearTimeout(id);
+  }, [phase, dead]);
+
+  useEffect(() => {
     if (phase !== "falling") return;
     const id = window.setTimeout(() => setPhase("revealed"), 640);
     return () => window.clearTimeout(id);
   }, [phase]);
 
+  const state = phase !== "pixel" ? phase : dead ? "dead" : shown ? "flicker" : "hidden";
+
   return (
     <span
       data-crt-dead-pixel
-      data-state={phase === "pixel" ? (dead ? "dead" : "flicker") : phase}
-      className="relative inline-block h-[50px] w-[50px] shrink-0"
+      data-state={state}
+      className="relative inline-block h-[35px] w-[35px] shrink-0"
     >
       {phase !== "pixel" ? (
         <button
@@ -366,12 +390,12 @@ function ChecksGlitch({ onPlay }: { onPlay: () => void }) {
             (document.activeElement as HTMLElement | null)?.blur();
             onPlay();
           }}
-          className="crt-p-reveal absolute inset-0 z-0 flex cursor-pointer items-center justify-center rounded-[3px] border-2 border-black bg-[#f2f5f6] font-mono text-[1.75rem] font-extrabold leading-none text-black shadow-[0_2px_0_#04070a,0_0_0_2px_rgba(255,255,255,.35)] transition-[filter,transform] hover:brightness-105 active:translate-y-[1px]"
+          className="crt-p-reveal absolute inset-0 z-0 flex cursor-pointer items-center justify-center rounded-[2px] border-2 border-black bg-[#f2f5f6] font-mono text-[1.3rem] font-extrabold leading-none text-black shadow-[0_1px_0_#04070a,0_0_0_2px_rgba(255,255,255,.35)] transition-[filter,transform] hover:brightness-105 active:translate-y-[1px]"
         >
           P
         </button>
       ) : null}
-      {phase !== "revealed" ? (
+      {phase !== "revealed" && (dead || shown) ? (
         <button
           type="button"
           data-crt-pixel-square
@@ -409,14 +433,17 @@ function StatFace({
   story,
   item,
   onPlayPong,
+  checksEligible = false,
 }: {
   story: StoryView;
   item: StoryItem;
   onPlayPong?: () => void;
+  checksEligible?: boolean;
 }) {
   const eff = item.value.length + (item.unit ? item.unit.length * 0.34 + 0.4 : 0);
   const size = Math.min(26, 84 / (eff * 0.62));
-  const isChecks = story.key === "care" && item.key === "checks" && Boolean(onPlayPong);
+  const isChecks =
+    story.key === "care" && item.key === "checks" && Boolean(onPlayPong) && checksEligible;
 
   return (
     <div className="flex h-full flex-col">
@@ -1341,6 +1368,32 @@ export default function CrtHome() {
   const activeVideo = POWER_VIDEOS[videoIndex] ?? POWER_VIDEOS[0];
   const lit = (on && !broken) || collapse;
   const resetReady = broken !== null && showReset;
+  // count arrivals at the care checks page once per visit; the glitch only
+  // unlocks from the second arrival onward
+  const onChecksScreen = source === "home" && story?.key === "care" && item?.key === "checks";
+  const checksArrivedRef = useRef(false);
+  const [checksEligible, setChecksEligible] = useState(false);
+  useEffect(() => {
+    if (!onChecksScreen) {
+      checksArrivedRef.current = false;
+      return;
+    }
+    if (checksArrivedRef.current) return;
+    checksArrivedRef.current = true;
+    let visits = 0;
+    try {
+      visits = Number.parseInt(window.localStorage.getItem(CHECKS_VISITS_KEY) ?? "0", 10) || 0;
+    } catch {
+      visits = 0;
+    }
+    visits += 1;
+    try {
+      window.localStorage.setItem(CHECKS_VISITS_KEY, String(visits));
+    } catch {
+      // storage unavailable: treat as a first visit
+    }
+    setChecksEligible(visits >= 2);
+  }, [onChecksScreen]);
   const osdLabel =
     source === "home" && story
       ? story.label
@@ -3285,18 +3338,19 @@ export default function CrtHome() {
                                 : "animate-[mock-slide-out-right_.34s_ease-out_both]"
                             }`}
                           >
-                            <StatFace
-                              story={slideStory}
-                              item={slideItem}
-                              onPlayPong={startPong}
-                            />
+                            <StatFace story={slideStory} item={slideItem} />
                           </div>
                         ) : null}
                         <div
                           key={`in-${channel}-${itemIndex}-${slide ? slide.id : "idle"}`}
                           className={`absolute inset-0 ${incomingAnim}`}
                         >
-                          <StatFace story={story} item={item} onPlayPong={startPong} />
+                          <StatFace
+                            story={story}
+                            item={item}
+                            onPlayPong={startPong}
+                            checksEligible={checksEligible}
+                          />
                         </div>
                       </div>
                     ) : null}
