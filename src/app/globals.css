@@ -497,11 +497,31 @@
 .crt-note-dock {
   right: calc(100% + clamp(12px, 50vw - 624px, 206px));
 }
-@media (min-width: 640px) {
-  .crt-remote-shift {
-    position: relative;
-    left: clamp(0px, 25vw - 327px, 88px);
+@keyframes crt-lever-pull {
+  0% {
+    transform: rotate(-45deg);
   }
+  14% {
+    transform: rotate(-42deg);
+  }
+  56% {
+    transform: rotate(8deg);
+  }
+  70% {
+    transform: rotate(48deg);
+  }
+  77% {
+    transform: rotate(42deg);
+  }
+  88% {
+    transform: rotate(47deg);
+  }
+  100% {
+    transform: rotate(45deg);
+  }
+}
+.crt-lever-pulled {
+  animation: crt-lever-pull 0.65s linear forwards;
 }
 .crt-root :where(button, a, [role="button"]):focus-visible {
   outline: 2px solid var(--color-cyan);

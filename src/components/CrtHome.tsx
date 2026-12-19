@@ -682,45 +682,35 @@ function StickyNote({
   );
 }
 
-function LeverSwitch({ onKey }: { onKey: () => void }) {
-  const [on, setOn] = useState(false);
+function LeverSwitch({ onPull }: { onPull: () => void }) {
+  const [pulled, setPulled] = useState(false);
   return (
-    <div className="relative flex h-[104px] w-[96px] shrink-0 flex-col items-center justify-center rounded-[0.55rem] border border-[#566170] bg-[linear-gradient(180deg,#303a46,#161c23)] p-2 shadow-[0_14px_30px_-14px_rgba(0,0,0,.95),inset_0_1px_0_rgba(255,255,255,.14),inset_0_-2px_5px_rgba(0,0,0,.6)]">
-      <span className="absolute left-1.5 top-1.5 size-1.5 rounded-full bg-[#0a0e14] shadow-[inset_0_1px_0_rgba(255,255,255,.3)]" />
-      <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-[#0a0e14] shadow-[inset_0_1px_0_rgba(255,255,255,.3)]" />
-      <span className="absolute bottom-1.5 left-1.5 size-1.5 rounded-full bg-[#0a0e14] shadow-[inset_0_1px_0_rgba(255,255,255,.3)]" />
-      <span className="absolute bottom-1.5 right-1.5 size-1.5 rounded-full bg-[#0a0e14] shadow-[inset_0_1px_0_rgba(255,255,255,.3)]" />
-      <div className="absolute inset-x-2 top-2 h-1.5 rounded-[1px] bg-[repeating-linear-gradient(-45deg,#facc15_0_4px,#1c1917_4px_8px)] opacity-80" />
-      <div className="absolute bottom-6 left-1/2 flex h-3.5 w-14 -translate-x-1/2 items-center justify-between rounded-[2px] border border-black/70 bg-[linear-gradient(180deg,#4a5562,#252c35)] px-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,.16)]">
-        <span className="size-2 rounded-full bg-[#c9a24d] shadow-[inset_0_1px_0_rgba(255,255,255,.55)]" />
-        <span className="size-2 rounded-full bg-[#c9a24d] shadow-[inset_0_1px_0_rgba(255,255,255,.55)]" />
-      </div>
+    <div className="relative flex h-[108px] w-[98px] shrink-0 items-center justify-center rounded-[0.55rem] border border-[#4f5a68] bg-[linear-gradient(180deg,#2b343f,#141a21)] shadow-[0_14px_30px_-14px_rgba(0,0,0,.95),inset_0_1px_0_rgba(255,255,255,.12),inset_0_-2px_5px_rgba(0,0,0,.6)]">
+      <span className="absolute left-[7px] top-1/2 grid h-9 w-8 -translate-y-1/2 place-items-center rounded-[5px] border border-black/70 bg-[linear-gradient(180deg,#5a6470,#232a33)] shadow-[inset_0_1px_0_rgba(255,255,255,.22),0_2px_3px_rgba(0,0,0,.65)]">
+        <span className="size-3.5 rounded-full bg-[#080c11] shadow-[inset_0_1px_0_rgba(255,255,255,.3)]" />
+      </span>
       <button
         type="button"
         role="switch"
-        aria-checked={on}
+        aria-checked={pulled}
         aria-label="industrial lever switch"
-        title={on ? "lever on" : "lever off"}
+        disabled={pulled}
         onClick={(e) => {
           e.stopPropagation();
-          setOn((v) => !v);
-          onKey();
+          setPulled(true);
+          onPull();
         }}
-        className="relative mt-2 flex h-[68px] w-full cursor-pointer items-end justify-center pb-4"
+        className="absolute inset-0 cursor-pointer rounded-[0.55rem] disabled:cursor-default"
       >
-        <span className="absolute bottom-2 left-1/2 size-2.5 -translate-x-1/2 rounded-full bg-[#0a0e14] shadow-[inset_0_1px_0_rgba(255,255,255,.2)]" />
         <span
-          className={`relative block h-[46px] w-[9px] origin-bottom rounded-[5px] border border-black/70 bg-[linear-gradient(90deg,#485260,#dbe2ea_45%,#485260)] shadow-[0_2px_5px_rgba(0,0,0,.75)] transition-transform duration-200 ease-out ${
-            on ? "-rotate-[32deg]" : "rotate-[30deg]"
+          className={`absolute left-[22px] top-1/2 block h-[14px] w-[56px] origin-left -translate-y-1/2 rounded-r-[4px] border border-black/70 bg-[linear-gradient(180deg,#dfe6ee_0%,#8a95a3_42%,#3e4854_100%)] shadow-[0_3px_6px_rgba(0,0,0,.7)] ${
+            pulled ? "crt-lever-pulled" : ""
           }`}
+          style={pulled ? undefined : { transform: "rotate(-45deg)" }}
         >
-          <span className="absolute -top-1.5 left-1/2 h-[18px] w-[15px] -translate-x-1/2 rounded-[4px] border border-black/60 bg-[linear-gradient(180deg,#ef4444,#991b1b)] shadow-[inset_0_1px_0_rgba(255,255,255,.4),0_2px_4px_rgba(0,0,0,.6)]" />
-          <span className="absolute bottom-1 left-1/2 size-2 -translate-x-1/2 rounded-full bg-[#0a0e14] shadow-[inset_0_1px_0_rgba(255,255,255,.2)]" />
+          <span className="absolute -right-3 top-1/2 h-[26px] w-[26px] -translate-y-1/2 rounded-full border border-black/70 bg-[radial-gradient(circle_at_35%_30%,#ff8579_0%,#dc2626_55%,#7f1d1d_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,.5),0_3px_5px_rgba(0,0,0,.65)]" />
         </span>
       </button>
-      <span className="absolute bottom-1.5 font-mono text-[0.36rem] font-bold uppercase tracking-[0.14em] text-mute/80">
-        {on ? "on" : "off"}
-      </span>
     </div>
   );
 }
@@ -784,7 +774,7 @@ export default function CrtHome() {
   const staticAudioRef = useRef<HTMLAudioElement | null>(null);
   const zapAudioRef = useRef<HTMLAudioElement | null>(null);
   const flameAudioRef = useRef<HTMLAudioElement | null>(null);
-  const keyAudiosRef = useRef<HTMLAudioElement[]>([]);
+  const leverAudioRef = useRef<HTMLAudioElement | null>(null);
   const noteBurnTimerRef = useRef<number | null>(null);
   const clickAudioRef = useRef<HTMLAudioElement | null>(null);
   const breakAudiosRef = useRef<HTMLAudioElement[]>([]);
@@ -860,11 +850,10 @@ export default function CrtHome() {
     } catch {}
   }, []);
 
-  const playKey = useCallback(() => {
+  const playLever = useCallback(() => {
     if (mutedRef.current) return;
-    const list = keyAudiosRef.current;
-    if (list.length === 0) return;
-    const audio = list[Math.floor(Math.random() * list.length)];
+    const audio = leverAudioRef.current;
+    if (!audio) return;
     try {
       audio.currentTime = 0;
       void audio.play().catch(() => {});
@@ -913,9 +902,8 @@ export default function CrtHome() {
   }, []);
 
   const rejectFriends = useCallback(() => {
-    showOsd("keep out.");
     setTapeWiggle((n) => n + 1);
-  }, [showOsd]);
+  }, []);
 
   const tripBreaker = useCallback(() => {
     if (tripped) return;
@@ -971,7 +959,7 @@ export default function CrtHome() {
         zapAudioRef.current,
         clickAudioRef.current,
         flameAudioRef.current,
-        ...keyAudiosRef.current,
+        leverAudioRef.current,
         plugAudiosRef.current?.in ?? null,
         plugAudiosRef.current?.out ?? null,
       ];
@@ -1468,12 +1456,10 @@ export default function CrtHome() {
     fl.volume = 0.85;
     fl.playbackRate = 1.5;
     flameAudioRef.current = fl;
-    keyAudiosRef.current = [1, 2, 3, 4].map((n) => {
-      const k = new Audio(`/mock/sounds/key-${n}.wav`);
-      k.preload = "auto";
-      k.volume = 0.8;
-      return k;
-    });
+    const lv = new Audio("/mock/sounds/lever.wav");
+    lv.preload = "auto";
+    lv.volume = 0.95;
+    leverAudioRef.current = lv;
     breakAudiosRef.current = [1, 2, 3].map((n) => {
       const bk = new Audio(`/mock/sounds/break-${n}.wav`);
       bk.preload = "auto";
@@ -1989,7 +1975,7 @@ export default function CrtHome() {
           <div className="crt-note-dock absolute top-[48px] z-20 hidden xl:block">
             <div className="relative flex h-[156px] w-44 items-center justify-center">
               <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-                <LeverSwitch onKey={playKey} />
+                <LeverSwitch onPull={playLever} />
               </div>
               {!noteGone ? (
                 <div className="relative z-10">
@@ -2321,14 +2307,14 @@ export default function CrtHome() {
           {/* one-button remote + compact sticky note on mobile */}
           <div className="flex shrink-0 items-center justify-center gap-5 sm:contents">
             <div className="relative flex shrink-0 items-center justify-center sm:hidden">
-              <LeverSwitch onKey={playKey} />
+              <LeverSwitch onPull={playLever} />
               {!noteGone ? (
                 <div className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
                   <StickyNote color={accent} compact burning={noteBurning} />
                 </div>
               ) : null}
             </div>
-            <div className="crt-remote-shift flex shrink-0 items-center justify-center rounded-[1.5rem] border border-line bg-[linear-gradient(180deg,#1a212b,#0b1016)] p-3 shadow-[0_20px_40px_-18px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)]">
+            <div className="flex shrink-0 items-center justify-center rounded-[1.5rem] border border-line bg-[linear-gradient(180deg,#1a212b,#0b1016)] p-3 shadow-[0_20px_40px_-18px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)]">
               <button
                 type="button"
                 onClick={() => (resetReady ? resetTV() : changeChannel(1))}
