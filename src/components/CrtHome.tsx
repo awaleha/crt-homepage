@@ -2602,9 +2602,10 @@ export default function CrtHome() {
           {/* TV set */}
           <div
             ref={tvRef}
+            data-crt-tv
             onClick={(e) => slapTV(e)}
             title="slap it"
-            className="relative z-10 w-full max-w-[calc(100%-3rem)] origin-bottom cursor-pointer rounded-[1.8rem] border border-line bg-[linear-gradient(180deg,#1c232d_0%,#11161e_45%,#0a0e14_100%)] p-2.5 shadow-[0_40px_90px_-24px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)] sm:max-w-[46rem] sm:rounded-[2.2rem] sm:p-4 xl:max-w-[50.6rem]"
+            className="relative z-10 w-full max-w-[calc(100%-3rem)] origin-bottom cursor-pointer rounded-[1.8rem] border border-line bg-[linear-gradient(180deg,#1c232d_0%,#11161e_45%,#0a0e14_100%)] p-2.5 shadow-[0_40px_90px_-24px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)] [container-type:inline-size] sm:max-w-[46rem] sm:rounded-[2.2rem] sm:p-4 xl:max-w-[50.6rem]"
           >
             <div
               ref={screenRef}
@@ -2879,19 +2880,6 @@ export default function CrtHome() {
                 </div>
               ) : null}
 
-              {powerMode && lit && !inVideoChannel ? (
-                <div
-                  key={`power-banner-${powerPulse}`}
-                  data-crt-power-banner
-                  aria-hidden
-                  className="crt-power-banner pointer-events-none absolute inset-x-0 top-1/2 z-[44] -translate-y-1/2 border-y-2 border-white/85 bg-black/70 py-[2.4cqw] text-center"
-                >
-                  <span className="crt-power-banner-text block pl-[0.3em] font-mono text-[clamp(1.25rem,7.2cqw,3rem)] font-bold uppercase leading-none tracking-[0.3em] text-white">
-                    POWER MODE
-                  </span>
-                </div>
-              ) : null}
-
               {powerMode && powerPulse > 0 ? (
                 <div
                   key={`power-burst-${powerPulse}`}
@@ -2900,6 +2888,19 @@ export default function CrtHome() {
                 />
               ) : null}
             </div>
+
+            {powerMode && lit ? (
+              <div
+                key={`power-banner-${powerPulse}`}
+                data-crt-power-banner
+                aria-hidden
+                className="crt-power-banner pointer-events-none border-y-2 border-white/85 bg-black/70 py-[2.4cqw] text-center"
+              >
+                <span className="crt-power-banner-text block pl-[0.3em] font-mono text-[clamp(1.25rem,7.2cqw,3rem)] font-bold uppercase leading-none tracking-[0.3em] text-white">
+                  POWER MODE
+                </span>
+              </div>
+            ) : null}
 
             {/* bottom casing: not a slap trigger */}
             <div
