@@ -497,6 +497,12 @@
 .crt-note-dock {
   right: calc(100% + clamp(12px, 50vw - 624px, 206px));
 }
+@media (min-width: 640px) {
+  .crt-remote-shift {
+    position: relative;
+    left: clamp(0px, 25vw - 327px, 88px);
+  }
+}
 .crt-root :where(button, a, [role="button"]):focus-visible {
   outline: 2px solid var(--color-cyan);
   outline-offset: 3px;
