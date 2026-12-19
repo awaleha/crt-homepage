@@ -21,6 +21,15 @@ const COLLAPSE_MS = 520;
 const SLIDE_MS = 340;
 const SNAP_RADIUS = 72;
 const PLUG_START_DROP = 150;
+
+function plugDims(sockW: number, sockH: number) {
+  const fit = sockW > 42 ? 1.2 : 1;
+  return {
+    fit,
+    w: Math.round((sockW + 4 * fit) * 0.92),
+    h: Math.round((sockH + 4 * fit) * 0.92),
+  };
+}
 const IDLE_MS = 45000;
 const BREAKER_WINDOW_MS = 4000;
 const BREAKER_EVENTS = 5;
@@ -1265,7 +1274,7 @@ export default function CrtHome() {
       const p = wires?.plug;
       kickSwing((Math.random() < 0.5 ? -1 : 1) * (1.1 + Math.random() * 0.5));
       setPlugOutlet(null);
-      setPlugFree(p ? { x: p.x, y: p.y + (p.w > 50 ? 39 : 26) } : null);
+      setPlugFree(p ? { x: p.x, y: p.y + p.h + 14 } : null);
       setDragOver(null);
       playPlug("out");
       try {
@@ -1354,9 +1363,11 @@ export default function CrtHome() {
       const el = socketRefs.current[near.index];
       if (el) {
         const r = el.getBoundingClientRect();
-        const fit = r.width > 50 ? 1.5 : 1;
-        const tx = r.left - root.left - 2 * fit;
-        const ty = r.top - root.top + 3 * fit;
+        const dims = layoutRef.current
+          ? { w: layoutRef.current.plugW, h: layoutRef.current.plugH }
+          : plugDims(r.width, r.height);
+        const tx = r.left - root.left + (r.width - dims.w) / 2;
+        const ty = r.top - root.top + (r.height - dims.h) / 2;
         const pull = 0.65 * (1 - near.dist / SNAP_RADIUS);
         x = rawX + (tx - rawX) * pull;
         y = rawY + (ty - rawY) * pull;
@@ -1549,21 +1560,21 @@ export default function CrtHome() {
       const sock =
         plugOutlet !== null ? socketRefs.current[plugOutlet]?.getBoundingClientRect() : sizeSock;
       if (!sizeSock || !sock) return;
-      const fit = sizeSock.width > 50 ? 1.5 : 1;
+      const dims = plugDims(sizeSock.width, sizeSock.height);
       const layout: WireLayout = {
         tvRight: tv.right - root.left,
         tvTop: tv.top - root.top,
         rootW: root.width,
         rootH: root.height,
-        plugW: sizeSock.width + 4 * fit,
-        plugH: sizeSock.height + 4 * fit,
+        plugW: dims.w,
+        plugH: dims.h,
       };
       layoutRef.current = layout;
       let plugLeft: number;
       let plugTop: number;
       if (plugOutlet !== null) {
-        plugLeft = sock.left - root.left - 2 * fit;
-        plugTop = sock.top - root.top + 3 * fit;
+        plugLeft = sock.left - root.left + (sock.width - dims.w) / 2;
+        plugTop = sock.top - root.top + (sock.height - dims.h) / 2;
       } else if (dragPosRef.current) {
         plugLeft = dragPosRef.current.x;
         plugTop = dragPosRef.current.y;
@@ -1571,8 +1582,8 @@ export default function CrtHome() {
         plugLeft = plugFree.x;
         plugTop = plugFree.y;
       } else {
-        plugLeft = sizeSock.left - root.left - 2 * fit;
-        plugTop = sizeSock.top - root.top + 3 * fit + PLUG_START_DROP;
+        plugLeft = sizeSock.left - root.left + (sizeSock.width - dims.w) / 2;
+        plugTop = sizeSock.top - root.top + (sizeSock.height - dims.h) / 2 + PLUG_START_DROP;
       }
       setWires(buildWirePaths(plugLeft, plugTop, layout));
     };
@@ -1864,11 +1875,28 @@ export default function CrtHome() {
         </svg>
       </button>
 
+      <button
+        type="button"
+        onClick={() => {
+          resetTV();
+          if (noteBurnTimerRef.current) window.clearTimeout(noteBurnTimerRef.current);
+          setNoteBurning(false);
+          setNoteGone(false);
+        }}
+        aria-label="reset tv"
+        title="reset tv"
+        className="fixed bottom-4 left-[3.5rem] z-[70] flex size-9 items-center justify-center rounded-[8px] border border-[#7f1d1d] bg-[#1a0f10]/90 text-[#f87171] shadow-[0_2px_0_#04070a,inset_0_1px_0_rgba(255,255,255,.08)] backdrop-blur-sm transition-colors hover:border-[#f87171]/70 hover:text-[#ff9d92] sm:bottom-5 sm:left-[4.375rem] sm:size-10"
+      >
+        <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden>
+          <path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.1A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+        </svg>
+      </button>
+
       <header className="relative z-20 flex shrink-0 justify-end px-3 pt-5 sm:px-8">
         <nav
           ref={cordRef}
           aria-label="site"
-          className="ml-auto flex items-center gap-1 rounded-[0.75rem] border border-line bg-[linear-gradient(180deg,#2c3542_0%,#1a212b_45%,#0e131a_100%)] p-1 shadow-[0_3px_0_#04070a,0_16px_34px_-14px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.14),inset_0_-2px_4px_rgba(0,0,0,.5)] sm:gap-1.5 sm:p-1.5 xl:origin-top-right xl:scale-150"
+          className="ml-auto flex items-center gap-1 rounded-[0.75rem] border border-line bg-[linear-gradient(180deg,#2c3542_0%,#1a212b_45%,#0e131a_100%)] p-1 shadow-[0_3px_0_#04070a,0_16px_34px_-14px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.14),inset_0_-2px_4px_rgba(0,0,0,.5)] sm:gap-1.5 sm:p-1.5 xl:origin-top-right xl:scale-[1.2]"
         >
           {OUTLETS.map((item, i) => {
             const blocked = item.key === "friends";
@@ -2044,19 +2072,30 @@ export default function CrtHome() {
         >
           {!plugged ? (
             <>
-              <span className="pointer-events-none absolute left-1/4 -top-[6px] h-[7px] w-[3px] rounded-t-[1px] bg-[linear-gradient(180deg,#f0d79c,#8a713e)] shadow-[inset_0_1px_0_rgba(255,255,255,.5)]" />
-              <span className="pointer-events-none absolute right-1/4 -top-[6px] h-[7px] w-[3px] rounded-t-[1px] bg-[linear-gradient(180deg,#f0d79c,#8a713e)] shadow-[inset_0_1px_0_rgba(255,255,255,.5)]" />
+              <span className="pointer-events-none absolute left-1/4 -top-[13px] h-[14px] w-[3px] rounded-t-[1.5px] bg-[linear-gradient(180deg,#f0d79c,#8a713e)] shadow-[inset_0_1px_0_rgba(255,255,255,.5)]" />
+              <span className="pointer-events-none absolute right-1/4 -top-[13px] h-[14px] w-[3px] rounded-t-[1.5px] bg-[linear-gradient(180deg,#f0d79c,#8a713e)] shadow-[inset_0_1px_0_rgba(255,255,255,.5)]" />
             </>
           ) : null}
-          <div className="pointer-events-none absolute inset-0 rounded-[6px] border border-[#4b5563] bg-[linear-gradient(180deg,#3d4754_0%,#202833_34%,#0d1218_100%)] shadow-[0_3px_0_#04070a,inset_0_1px_0_rgba(255,255,255,.22),inset_0_-2px_3px_rgba(0,0,0,.6)]">
-            <span className="absolute inset-x-[5px] top-0 h-[3px] rounded-b-[2px] bg-[linear-gradient(90deg,#8a713e,#e6cb8a_45%,#a1813f)] opacity-90 shadow-[0_1px_1px_rgba(0,0,0,.6)]" />
-            <span className="absolute inset-x-2 top-[0.6rem] h-[1.5px] rounded bg-white/10" />
-            <span className="absolute inset-x-2 top-[0.85rem] h-[1.5px] rounded bg-white/10" />
-            <span className="absolute inset-x-2 bottom-[0.35rem] h-px bg-black/70" />
+          <div className="pointer-events-none absolute inset-0">
+            <div
+              className="absolute inset-x-[2%] bottom-[6%] top-[4%] overflow-hidden border border-[#4b5563]/90 shadow-[0_3px_2px_rgba(0,0,0,.65),inset_0_1px_0_rgba(255,255,255,.28),inset_0_-3px_5px_rgba(0,0,0,.55)]"
+              style={{
+                borderRadius: "46% 46% 42% 42% / 30% 30% 36% 36%",
+                background:
+                  "linear-gradient(90deg, #131a22 0%, #2f3a47 16%, #566575 42%, #2b3644 68%, #10161d 100%)",
+              }}
+            >
+              <div className="absolute inset-x-0 top-0 h-[36%] bg-[linear-gradient(180deg,rgba(255,255,255,.22),transparent)]" />
+              <div className="absolute inset-x-[12%] top-0 h-[7%] rounded-b-[3px] bg-[linear-gradient(90deg,#8a713e,#e6cb8a_45%,#a1813f)] opacity-90 shadow-[0_1px_2px_rgba(0,0,0,.6)]" />
+              <div className="absolute left-[16%] right-[16%] top-[34%] h-[2px] rounded-full bg-black/45 shadow-[0_1px_0_rgba(255,255,255,.12)]" />
+              <div className="absolute left-[16%] right-[16%] top-[49%] h-[2px] rounded-full bg-black/45 shadow-[0_1px_0_rgba(255,255,255,.12)]" />
+              <div className="absolute inset-x-0 bottom-0 h-[34%] bg-[linear-gradient(0deg,rgba(0,0,0,.55),transparent)]" />
+              <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,.32),transparent_24%,transparent_76%,rgba(0,0,0,.38))]" />
+            </div>
+            <span className="absolute bottom-[1%] left-1/2 flex h-[17%] w-[34%] -translate-x-1/2 flex-col items-center justify-end rounded-b-[5px] rounded-t-[2px] border border-[#3f4956] border-t-0 bg-[linear-gradient(180deg,#1b222b,#0a0e14)] px-[2px] pb-[1px] shadow-[inset_0_-1px_0_rgba(255,255,255,.08),0_1px_0_#04070a]">
+              <span className="h-[1.5px] w-full rounded bg-black/70" />
+            </span>
           </div>
-          <span className="pointer-events-none absolute -bottom-[0.45rem] left-1/2 flex h-[0.55rem] w-[1.15rem] -translate-x-1/2 flex-col items-center justify-end gap-[1px] rounded-b-[5px] border border-[#3f4956] border-t-0 bg-[linear-gradient(180deg,#1b222b,#0a0e14)] px-[2px] pb-[1px] shadow-[inset_0_-1px_0_rgba(255,255,255,.08),0_2px_0_#04070a]">
-            <span className="h-[1.5px] w-full rounded bg-black/70" />
-          </span>
         </button>
       ) : null}
 
@@ -2102,7 +2141,7 @@ export default function CrtHome() {
               aria-label={screenButton ? "slap the tv screen" : undefined}
               aria-keyshortcuts={screenButton ? "s" : undefined}
               title="slap it"
-              className="relative aspect-[4/3] cursor-pointer overflow-hidden rounded-[1.5rem] border-[5px] border-[#04070a] bg-[radial-gradient(120%_120%_at_50%_38%,#0d141c_0%,#070b10_68%,#030508_100%)] shadow-[inset_0_0_60px_18px_rgba(0,0,0,.75)] [container-type:inline-size] animate-[mock-crt-on_.7s_ease-out_both] sm:rounded-[1.9rem] sm:border-[7px]"
+              className="relative aspect-[4/3] cursor-pointer overflow-hidden rounded-[1.5rem] border-[5px] border-[#04070a] bg-[radial-gradient(120%_120%_at_50%_38%,#0d141c_0%,#070b10_68%,#030508_100%)] shadow-[inset_0_0_60px_18px_rgba(0,0,0,.75)] [container-type:inline-size] sm:rounded-[1.9rem] sm:border-[7px]"
             >
               <div className={`absolute inset-0 ${collapse ? "crt-collapse" : ""}`}>
                 {photo && lit ? (
