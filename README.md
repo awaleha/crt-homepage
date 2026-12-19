@@ -92,3 +92,20 @@ The source code is licensed under the MIT License. See [LICENSE](LICENSE).
 
 Photographs, gallery images, and written content are © 2026 Awale Hassan and may not
 be reused without permission.
+
+## Private assets
+
+Gallery photos and the power-up videos are not stored in this repo. They live in the
+private `awaleha/crt-assets` repo (`images/gallery/` and `mock/videos/`). The Cloudflare
+Pages build clones it with a read-only deploy key (`ASSETS_DEPLOY_KEY_B64` secret) and
+overlays both trees into `public/` before `npx next build`; paths stay
+`/images/gallery/*` and `/mock/videos/*`.
+
+Local dev needs the overlay once:
+
+```sh
+git clone git@github.com:awaleha/crt-assets.git /tmp/crt-assets
+mkdir -p public/images public/mock
+cp -r /tmp/crt-assets/images/. public/images/
+cp -r /tmp/crt-assets/mock/. public/mock/
+```

@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# private assets (overlaid from awaleha/crt-assets at build time)
+/public/images/gallery/
+/public/mock/videos/
