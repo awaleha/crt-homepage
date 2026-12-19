@@ -10,7 +10,8 @@ import {
   type RefObject,
 } from "react";
 import { setCrtFavicon } from "@/lib/favicon";
-import { MOCK_STORIES, type MockItem, type MockStory } from "@/lib/mock-stories";
+import { storiesFromTicker, type StoryItem, type StoryView } from "@/lib/status";
+import { BootstrapPanel, OfflinePanel, SourceChip, useSystemStatus } from "@/components/status";
 import { about, friends, gallery, projects, type Project } from "@/resources/content";
 
 const NOISE_BG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`;
@@ -31,7 +32,6 @@ function plugDims(sockW: number, sockH: number) {
   };
 }
 const IDLE_MS = 45000;
-const SNAPSHOT_POLL_MS = 30000;
 const UPDATE_BLINK_MS = 5000;
 const UPDATE_MESSAGE_MS = 3600;
 const BREAKER_WINDOW_MS = 4000;
@@ -62,10 +62,10 @@ const WORK_COLORS = [
   "var(--color-warn)",
 ];
 
-function channelCount(source: OutletKey) {
+function channelCount(source: OutletKey, stories: StoryView[]) {
   switch (source) {
     case "home":
-      return MOCK_STORIES.length;
+      return Math.max(stories.length, 1);
     case "work":
       return projects.length;
     case "about":
@@ -77,10 +77,10 @@ function channelCount(source: OutletKey) {
   }
 }
 
-function channelColor(source: OutletKey, index: number) {
+function channelColor(source: OutletKey, index: number, stories: StoryView[]) {
   switch (source) {
     case "home":
-      return MOCK_STORIES[index].color;
+      return stories[index]?.color ?? "var(--color-cyan)";
     case "work":
       return WORK_COLORS[index % WORK_COLORS.length];
     case "about":
@@ -353,7 +353,7 @@ function buildWirePaths(plugLeft: number, plugTop: number, layout: WireLayout): 
   };
 }
 
-function StatFace({ story, item }: { story: MockStory; item: MockItem }) {
+function StatFace({ story, item }: { story: StoryView; item: StoryItem }) {
   const eff = item.value.length + (item.unit ? item.unit.length * 0.34 + 0.4 : 0);
   const size = Math.min(26, 84 / (eff * 0.62));
 
@@ -996,20 +996,39 @@ export default function CrtHome() {
   const reducedMotionRef = useRef(false);
   const osdTimerRef = useRef<number | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
+  const showUpdateNotice = useCallback(() => {
+    if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
+    setUpdateNotice("blink");
+    noticeTimerRef.current = window.setTimeout(() => {
+      setUpdateNotice("message");
+      noticeTimerRef.current = window.setTimeout(() => {
+        setUpdateNotice(null);
+        noticeTimerRef.current = null;
+      }, UPDATE_MESSAGE_MS);
+    }, UPDATE_BLINK_MS);
+  }, []);
+  const status = useSystemStatus(showUpdateNotice);
+  const stories =
+    status.kind === "live" || status.kind === "snapshot"
+      ? storiesFromTicker(status.data.ticker)
+      : [];
+  const slideStory = slide ? (stories[slide.storyIndex] ?? null) : null;
+  const slideItem = slide && slideStory ? (slideStory.items[slide.itemIndex] ?? null) : null;
 
   const activeOutlet = plugOutlet ?? lastOutletRef.current;
   const source = OUTLETS[activeOutlet].key;
-  const totalChannels = channelCount(source);
+  const totalChannels = channelCount(source, stories);
   const channel = Math.min(channelIndex, totalChannels - 1);
-  const story = source === "home" ? MOCK_STORIES[channel] : null;
+  const story = source === "home" ? (stories[channel] ?? null) : null;
   const item = story ? story.items[Math.min(itemIndex, story.items.length - 1)] : null;
   const project = source === "work" ? projects[channel] : null;
   const friendApp = source === "friends" ? friends.apps[channel] : null;
   const photo = source === "gallery" ? gallery.images[channel] : null;
   const ch = String(channel + 1).padStart(2, "0");
-  const accent = channelColor(source, channel);
+  const accent = channelColor(source, channel, stories);
   const nextIdx = transition ? transition.to : (channel + 1) % totalChannels;
-  const nextColor = channelColor(source, nextIdx);
+  const nextColor = channelColor(source, nextIdx, stories);
   const plugged = plugOutlet !== null;
   const energized = plugged && stripOn && !tripped;
   const on = tvOn && energized;
@@ -1632,50 +1651,12 @@ export default function CrtHome() {
     setCrtFavicon(on && !broken ? accent : null);
   }, [on, broken, accent]);
 
-  // watch the baked status snapshot; a fresher one means an update is on the way
-  useEffect(() => {
-    let cancelled = false;
-    let baseline: string | null = null;
-    let phaseTimer: number | null = null;
-    const check = async () => {
-      try {
-        const res = await fetch("/status.json", { cache: "no-store" });
-        if (!res.ok) return;
-        const data = (await res.json()) as { generatedAt?: unknown };
-        const stamp = typeof data.generatedAt === "string" ? data.generatedAt : null;
-        if (!stamp) return;
-        if (baseline === null) {
-          baseline = stamp;
-          return;
-        }
-        if (stamp === baseline || cancelled) return;
-        baseline = stamp;
-        if (phaseTimer !== null) window.clearTimeout(phaseTimer);
-        setUpdateNotice("blink");
-        phaseTimer = window.setTimeout(() => {
-          if (cancelled) return;
-          setUpdateNotice("message");
-          phaseTimer = window.setTimeout(() => {
-            if (!cancelled) setUpdateNotice(null);
-          }, UPDATE_MESSAGE_MS);
-        }, UPDATE_BLINK_MS);
-      } catch {}
-    };
-    void check();
-    const poll = window.setInterval(check, SNAPSHOT_POLL_MS);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void check();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("focus", onVisible);
-    return () => {
-      cancelled = true;
-      window.clearInterval(poll);
-      if (phaseTimer !== null) window.clearTimeout(phaseTimer);
-      document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("focus", onVisible);
-    };
-  }, []);
+  useEffect(
+    () => () => {
+      if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
+    },
+    [],
+  );
 
   // restore mute, watch reduced-motion preference
   useEffect(() => {
@@ -1955,6 +1936,10 @@ export default function CrtHome() {
             ? "tv broken. the channel button resets it after 20 seconds."
             : source === "home" && story && item
               ? `home, channel ${channel + 1} of ${totalChannels}, ${story.label}: ${item.label} ${item.value}${item.unit ?? ""}. ${item.note ?? story.sentence ?? ""}`
+              : source === "home"
+                ? status.kind === "offline"
+                  ? "status unreachable: no live link, no snapshot"
+                  : "home, status unavailable"
               : source === "work" && project
                 ? `work, channel ${channel + 1} of ${totalChannels}, ${project.title}, screen ${workPage + 1} of 3: ${
                     workPage === 0
@@ -2336,7 +2321,7 @@ export default function CrtHome() {
                   <div className="relative z-10 flex min-h-0 flex-1 flex-col">
                     {source === "home" && story && item ? (
                       <div className="relative min-h-0 flex-1">
-                        {slide ? (
+                        {slide && slideStory && slideItem ? (
                           <div
                             key={`out-${slide.id}`}
                             aria-hidden
@@ -2346,10 +2331,7 @@ export default function CrtHome() {
                                 : "animate-[mock-slide-out-right_.34s_ease-out_both]"
                             }`}
                           >
-                            <StatFace
-                              story={MOCK_STORIES[slide.storyIndex]}
-                              item={MOCK_STORIES[slide.storyIndex].items[slide.itemIndex]}
-                            />
+                            <StatFace story={slideStory} item={slideItem} />
                           </div>
                         ) : null}
                         <div
@@ -2358,6 +2340,16 @@ export default function CrtHome() {
                         >
                           <StatFace story={story} item={item} />
                         </div>
+                      </div>
+                    ) : null}
+
+                    {source === "home" && !(story && item) ? (
+                      <div className="relative z-10 min-h-0 flex-1">
+                        {status.kind === "offline" ? (
+                          <OfflinePanel />
+                        ) : (
+                          <BootstrapPanel state={status} />
+                        )}
                       </div>
                     ) : null}
 
@@ -2513,6 +2505,7 @@ export default function CrtHome() {
                         : "bg-line"
                   }`}
                 />
+                <SourceChip state={status} />
                 {updateNotice === "message" ? (
                   <span
                     role="status"
