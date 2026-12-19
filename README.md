@@ -16,7 +16,7 @@ Live at [awalehassan.com](https://awalehassan.com).
 The root is a CRT tv in the machine room. The tv starts unplugged; drag or click the
 plug into a surge-protector outlet to tune in:
 
-- **home** - system stories (sample data in `src/lib/mock-stories.ts`)
+- **home** - live system stories from the stygai-status ticker (the status ladder below)
 - **work** - one channel per project, 3 screens per project, with case-study links
 - **about** - scrolling about/skills, resume, contact
 - **friends** - taped off, keep out
@@ -24,6 +24,35 @@ plug into a surge-protector outlet to tune in:
 
 Keyboard: `1`-`5` switch outlets, `s` slaps the tv, `space` / arrows change channel or
 stat, `m` mutes sound.
+
+## Status ladder
+
+The status data comes from [stygai-status](https://github.com/awaleha/stygai-status)
+via Cloudflare KV and a Worker on this zone:
+
+- **live** - `GET /api/status-live` (Worker `worker/status-live/` over KV key
+  `status`, `cache-control: public, max-age=30`). A fresh load fetches this first and
+  shows `live · <age>`.
+- **static** - `GET /api/status`, baked from the Worker at build time by
+  `src/app/api/status/route.ts`. Shown as `snapshot · <date>` when the live rung
+  fails.
+- **offline** - both fetches failed: `status unreachable: no live link, no snapshot`.
+
+`public/status.json` is the build bootstrap only; a build whose Worker fetch fails
+bakes it with `bootstrap: true` and logs a warning. `ALLOW_STALE_BUILD=1`
+acknowledges a deliberate stale build. `npm run status` refreshes the bootstrap from
+the Worker. In dev, `src/app/api/status-live/route.ts` proxies
+`STATUS_API_URL` (default `http://stygai-status:9798`); in production it exports a
+404 and the Worker owns the path at the edge.
+
+One validator, `src/lib/status-contract.mjs` (`isStatusPayload`), is shared by both
+routes, the client, and `scripts/fetch-status.mjs`. `npm run check:contract` tests
+the golden fixture (`src/lib/status-fixture.json`) and the bootstrap.
+
+The Worker deploys on `worker/status-live/**` changes to `main` via
+`.github/workflows/worker.yml` (secrets `CLOUDFLARE_API_TOKEN`,
+`CLOUDFLARE_ACCOUNT_ID`). Homepage reads the internal flat view at
+`http://stygai-status:9798/api/homepage`; the site never talks to KV directly.
 
 ## Resume
 

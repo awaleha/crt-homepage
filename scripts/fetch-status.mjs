@@ -1,54 +1,18 @@
 /**
- * Bakes a snapshot of the stygai-status API into public/status.json.
- *
- * Run from inside the dev container (it needs the docker network to reach
- * stygai-status:8082):
- *
- *   docker exec site-dev node scripts/fetch-status.mjs
- *
- * The committed snapshot is what the public site shows; the dev preview
- * shows live data via the /api/status middleware proxy.
+ * Refreshes the committed build bootstrap (public/status.json) from the live
+ * Worker. Recovery tool only; deploys bake /api/status from the Worker.
  */
 
 import fs from "node:fs";
+import { isStatusPayload } from "../src/lib/status-contract.mjs";
 
-const UPSTREAM = process.env.STATUS_API_URL ?? "http://stygai-status:8082";
+const LIVE = process.env.STATUS_LIVE_URL ?? "https://awalehassan.com/api/status-live";
 const OUT = process.argv[2] ?? "public/status.json";
 
-async function fetchOne(ep) {
-  try {
-    const res = await fetch(`${UPSTREAM}/api/v1/${ep}`, {
-      signal: AbortSignal.timeout(3000),
-    });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch (err) {
-    console.error(`  /${ep}: ${err.message}`);
-    return null;
-  }
-}
+const res = await fetch(LIVE, { signal: AbortSignal.timeout(5000) });
+if (!res.ok) throw new Error(`status-live ${res.status}`);
+const data = await res.json();
+if (!isStatusPayload(data)) throw new Error("status-live bad payload");
 
-const [system, zfs, backups, docker] = await Promise.all([
-  fetchOne("system"),
-  fetchOne("zfs"),
-  fetchOne("backups"),
-  fetchOne("docker"),
-]);
-
-const snapshot = {
-  generatedAt: new Date().toISOString(),
-  system,
-  zfs,
-  backups,
-  docker: {
-    total: Array.isArray(docker) ? docker.length : null,
-    running: Array.isArray(docker) ? docker.filter((c) => c.state === "running").length : null,
-    unhealthy: Array.isArray(docker)
-      ? docker.filter((c) => c.state === "running" && c.health === "unhealthy").length
-      : null,
-  },
-};
-
-fs.writeFileSync(OUT, JSON.stringify(snapshot, null, 2));
+fs.writeFileSync(OUT, `${JSON.stringify(data, null, 2)}\n`);
 console.log(`wrote ${OUT}`);
-console.log(JSON.stringify(snapshot, null, 2).slice(0, 1200));
