@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -11,8 +12,9 @@ import {
 } from "react";
 import { setCrtFavicon } from "@/lib/favicon";
 import { storiesFromTicker, type StoryItem, type StoryView } from "@/lib/status";
-import { BootstrapPanel, OfflinePanel, SourceChip, useSystemStatus } from "@/components/status";
+import { BootstrapPanel, OfflinePanel, useSystemStatus } from "@/components/status";
 import { about, friends, gallery, projects, type Project } from "@/resources/content";
+import { POWER_VIDEOS } from "@/resources/videos";
 
 const NOISE_BG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`;
 
@@ -691,30 +693,75 @@ const PLASMA_T_PATH =
 const LEVER_THROW_MS = 650;
 const LEVER_POWER_AT_MS = 360;
 
+type LeverAnim = "crt-lever-anim-down" | "crt-lever-anim-up";
+
+type BoltGeo = {
+  main: string;
+  branches: string[];
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  w: number;
+  h: number;
+};
+
+function buildBolt(x1: number, y1: number, x2: number, y2: number) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len;
+  const uy = dy / len;
+  const nx = -uy;
+  const ny = ux;
+  const steps = 15;
+  const jitter = Math.max(9, Math.min(42, len * 0.065));
+  const points: Array<[number, number]> = [[x1, y1]];
+  for (let i = 1; i < steps; i += 1) {
+    const t = i / steps;
+    const taper = Math.sin(Math.PI * t);
+    const off = (Math.random() * 2 - 1) * jitter * taper;
+    const along = (Math.random() - 0.5) * len * 0.025;
+    points.push([x1 + dx * t + nx * off + ux * along, y1 + dy * t + ny * off + uy * along]);
+  }
+  points.push([x2, y2]);
+  const toPath = (pts: Array<[number, number]>) =>
+    pts.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
+  const baseAngle = Math.atan2(dy, dx);
+  const branches: string[] = [];
+  for (let b = 0; b < 3; b += 1) {
+    const idx = 3 + Math.floor(Math.random() * Math.max(1, steps - 7));
+    const [sx, sy] = points[idx];
+    const angle = baseAngle + (b % 2 === 0 ? -1 : 1) * (0.5 + Math.random() * 0.7);
+    const blen = len * (0.14 + Math.random() * 0.15);
+    const bpts: Array<[number, number]> = [[sx, sy]];
+    for (let j = 1; j <= 5; j += 1) {
+      const bt = j / 5;
+      const bj = Math.max(4, jitter * 0.55) * (1 - bt * 0.25);
+      bpts.push([
+        sx + Math.cos(angle) * blen * bt + (Math.random() - 0.5) * bj * 2,
+        sy + Math.sin(angle) * blen * bt + (Math.random() - 0.5) * bj * 2,
+      ]);
+    }
+    branches.push(toPath(bpts));
+  }
+  return { main: toPath(points), branches };
+}
+
 function LeverSwitch({
-  onThrow,
-  onPowered,
+  down,
+  powered,
+  anim,
+  onToggle,
 }: {
-  onThrow: () => void;
-  onPowered: () => void;
+  down: boolean;
+  powered: boolean;
+  anim: LeverAnim | null;
+  onToggle: () => void;
 }) {
-  const [down, setDown] = useState(false);
-  const [powered, setPowered] = useState(false);
-  const [anim, setAnim] = useState<"crt-lever-anim-down" | "crt-lever-anim-up" | null>(null);
-  const busyRef = useRef(false);
-  const powerTimerRef = useRef<number | null>(null);
-  const finishTimerRef = useRef<number | null>(null);
-
-  useEffect(
-    () => () => {
-      if (powerTimerRef.current !== null) window.clearTimeout(powerTimerRef.current);
-      if (finishTimerRef.current !== null) window.clearTimeout(finishTimerRef.current);
-    },
-    [],
-  );
-
   return (
     <div
+      data-crt-lever
       data-lever-powered={powered ? "true" : "false"}
       className={`crt-plasma-lever relative h-[108px] w-[98px] shrink-0 drop-shadow-[0_14px_28px_rgba(0,0,0,0.92)] ${
         down ? "crt-lever-down" : ""
@@ -908,25 +955,7 @@ function LeverSwitch({
         aria-label="plasma breaker lever"
         onClick={(e) => {
           e.stopPropagation();
-          if (busyRef.current) return;
-          busyRef.current = true;
-          const next = !down;
-          setDown(next);
-          if (!next) setPowered(false);
-          setAnim(next ? "crt-lever-anim-down" : "crt-lever-anim-up");
-          onThrow();
-          if (next) {
-            powerTimerRef.current = window.setTimeout(() => {
-              powerTimerRef.current = null;
-              setPowered(true);
-              onPowered();
-            }, LEVER_POWER_AT_MS);
-          }
-          finishTimerRef.current = window.setTimeout(() => {
-            finishTimerRef.current = null;
-            setAnim(null);
-            busyRef.current = false;
-          }, LEVER_THROW_MS);
+          onToggle();
         }}
         className="absolute inset-0 z-10 cursor-pointer rounded-[0.55rem]"
       />
@@ -965,6 +994,14 @@ export default function CrtHome() {
   const [collapse, setCollapse] = useState(false);
   const [updateNotice, setUpdateNotice] = useState<"blink" | "message" | null>(null);
   const [wires, setWires] = useState<WirePaths | null>(null);
+  const [leverDown, setLeverDown] = useState(false);
+  const [leverAnim, setLeverAnim] = useState<LeverAnim | null>(null);
+  const [powerMode, setPowerMode] = useState(false);
+  const [powerPulse, setPowerPulse] = useState(0);
+  const [bolt, setBolt] = useState<BoltGeo | null>(null);
+  const [videoMode, setVideoMode] = useState(false);
+  const [videoIndex, setVideoIndex] = useState(0);
+  const [videoPaused, setVideoPaused] = useState(false);
   const clipRef = useRef(0);
   const idRef = useRef(0);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -996,6 +1033,12 @@ export default function CrtHome() {
   const flameAudioRef = useRef<HTMLAudioElement | null>(null);
   const leverAudioRef = useRef<HTMLAudioElement | null>(null);
   const powerUpAudioRef = useRef<HTMLAudioElement | null>(null);
+  const leverBusyRef = useRef(false);
+  const leverDownRef = useRef(false);
+  const leverPowerTimerRef = useRef<number | null>(null);
+  const leverFinishTimerRef = useRef<number | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const lastVideoSlapRef = useRef(0);
   const noteBurnTimerRef = useRef<number | null>(null);
   const clickAudioRef = useRef<HTMLAudioElement | null>(null);
   const breakAudiosRef = useRef<HTMLAudioElement[]>([]);
@@ -1039,7 +1082,10 @@ export default function CrtHome() {
   const nextColor = channelColor(source, nextIdx, stories);
   const plugged = plugOutlet !== null;
   const energized = plugged && stripOn && !tripped;
-  const on = tvOn && energized;
+  const powered = energized || powerMode;
+  const on = tvOn && powered;
+  const inVideoChannel = powerMode && videoMode;
+  const activeVideo = POWER_VIDEOS[videoIndex] ?? POWER_VIDEOS[0];
   const lit = (on && !broken) || collapse;
   const resetReady = broken !== null && showReset;
   const osdLabel =
@@ -1271,6 +1317,13 @@ export default function CrtHome() {
   const changeChannel = useCallback(
     (delta: number) => {
       if (transition || !on || broken) return;
+      if (inVideoChannel) {
+        playStatic();
+        setVideoMode(false);
+        setVideoPaused(false);
+        lastVideoSlapRef.current = 0;
+        return;
+      }
       const to = (channel + delta + totalChannels) % totalChannels;
       if (reducedMotionRef.current) {
         playStatic();
@@ -1293,12 +1346,12 @@ export default function CrtHome() {
       setSlide(null);
       setTransition({ id: idRef.current, clip, to });
     },
-    [channel, totalChannels, transition, on, broken, playStatic],
+    [channel, totalChannels, transition, on, broken, inVideoChannel, playStatic],
   );
 
   const changeItem = useCallback(
     (delta: 1 | -1) => {
-      if (transition || !on || broken || source !== "home" || !story) return;
+      if (transition || !on || broken || inVideoChannel || source !== "home" || !story) return;
       const items = story.items;
       if (items.length <= 1) return;
       const next = (itemIndex + delta + items.length) % items.length;
@@ -1306,8 +1359,36 @@ export default function CrtHome() {
       setSlide({ id: idRef.current, dir: delta, storyIndex: channel, itemIndex });
       setItemIndex(next);
     },
-    [source, story, channel, itemIndex, transition, on, broken],
+    [source, story, channel, itemIndex, transition, on, broken, inVideoChannel],
   );
+
+  const handleVideoSlap = useCallback(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    const now = performance.now();
+    const double = now - lastVideoSlapRef.current < 400;
+    lastVideoSlapRef.current = double ? 0 : now;
+    if (double) {
+      try {
+        v.currentTime = 0;
+      } catch {}
+      v.muted = mutedRef.current;
+      void v.play().catch(() => {});
+      setVideoPaused(false);
+      showOsd("restarted");
+      return;
+    }
+    if (v.paused) {
+      v.muted = mutedRef.current;
+      void v.play().catch(() => {});
+      setVideoPaused(false);
+      showOsd("playing");
+    } else {
+      v.pause();
+      setVideoPaused(true);
+      showOsd("paused");
+    }
+  }, [showOsd]);
 
   const slapTV = useCallback(
     (point?: { clientX: number; clientY: number }) => {
@@ -1353,7 +1434,9 @@ export default function CrtHome() {
           );
         }
       }
-      if (source === "home") {
+      if (inVideoChannel) {
+        handleVideoSlap();
+      } else if (source === "home") {
         changeItem(1);
         setSlide(null);
       } else if (source === "work") {
@@ -1375,7 +1458,18 @@ export default function CrtHome() {
         }
       }
     },
-    [source, channel, changeItem, transition, broken, on, playSlap, playBreak],
+    [
+      source,
+      channel,
+      changeItem,
+      transition,
+      broken,
+      on,
+      inVideoChannel,
+      handleVideoSlap,
+      playSlap,
+      playBreak,
+    ],
   );
 
   const toggleStripPower = () => {
@@ -1401,8 +1495,8 @@ export default function CrtHome() {
   };
 
   const toggleTvPower = () => {
-    // no mains, no button: the set is dead until the plug or strip gives it power back
-    if (broken || !energized) return;
+    // no mains, no button: the set is dead until the plug, strip or power mode gives it power
+    if (broken || !powered) return;
     playClick();
     if (tvOn) {
       setTransition(null);
@@ -1410,6 +1504,36 @@ export default function CrtHome() {
     }
     setTvOn(!tvOn);
   };
+
+  const toggleLever = useCallback(() => {
+    if (leverBusyRef.current) return;
+    const next = !leverDownRef.current;
+    leverBusyRef.current = true;
+    leverDownRef.current = next;
+    setLeverDown(next);
+    setLeverAnim(next ? "crt-lever-anim-down" : "crt-lever-anim-up");
+    playLever();
+    if (!next) {
+      setPowerMode(false);
+      setVideoMode(false);
+      setVideoIndex(0);
+      setVideoPaused(false);
+      lastVideoSlapRef.current = 0;
+    } else {
+      leverPowerTimerRef.current = window.setTimeout(() => {
+        leverPowerTimerRef.current = null;
+        setTvOn(true);
+        setPowerPulse((n) => n + 1);
+        setPowerMode(true);
+        playPowerUp();
+      }, LEVER_POWER_AT_MS);
+    }
+    leverFinishTimerRef.current = window.setTimeout(() => {
+      leverFinishTimerRef.current = null;
+      setLeverAnim(null);
+      leverBusyRef.current = false;
+    }, LEVER_THROW_MS);
+  }, [playLever, playPowerUp]);
 
   const burnNote = useCallback(() => {
     if (noteBurning || noteGone) return;
@@ -1454,6 +1578,9 @@ export default function CrtHome() {
       setDragOver(null);
       setDragging(false);
       dragPosRef.current = null;
+      setVideoMode(false);
+      setVideoPaused(false);
+      lastVideoSlapRef.current = 0;
       playPlug("in");
       try {
         window.localStorage.setItem("crt-outlet", OUTLETS[target].key);
@@ -1480,10 +1607,18 @@ export default function CrtHome() {
         rejectFriends();
         return;
       }
-      if (plugOutlet !== null && plugOutlet === index) return;
+      if (plugOutlet !== null && plugOutlet === index) {
+        if (inVideoChannel) {
+          playStatic();
+          setVideoMode(false);
+          setVideoPaused(false);
+          lastVideoSlapRef.current = 0;
+        }
+        return;
+      }
       settleOnOutlet(index);
     },
-    [plugOutlet, rejectFriends, settleOnOutlet],
+    [plugOutlet, rejectFriends, settleOnOutlet, inVideoChannel, playStatic],
   );
 
   const onPlugPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
@@ -1622,6 +1757,24 @@ export default function CrtHome() {
   };
 
   const resetTV = () => {
+    if (leverPowerTimerRef.current !== null) {
+      window.clearTimeout(leverPowerTimerRef.current);
+      leverPowerTimerRef.current = null;
+    }
+    if (leverFinishTimerRef.current !== null) {
+      window.clearTimeout(leverFinishTimerRef.current);
+      leverFinishTimerRef.current = null;
+    }
+    leverBusyRef.current = false;
+    leverDownRef.current = false;
+    setLeverDown(false);
+    setLeverAnim(null);
+    setPowerMode(false);
+    setBolt(null);
+    setVideoMode(false);
+    setVideoIndex(0);
+    setVideoPaused(false);
+    lastVideoSlapRef.current = 0;
     setBroken(null);
     setShowReset(false);
     setTvOn(true);
@@ -1645,6 +1798,69 @@ export default function CrtHome() {
     freeHitsRef.current = 10;
   };
 
+  const onPrimaryButton = () => {
+    if (resetReady) {
+      resetTV();
+      return;
+    }
+    if (inVideoChannel) {
+      playStatic();
+      setVideoMode(false);
+      setVideoPaused(false);
+      lastVideoSlapRef.current = 0;
+      return;
+    }
+    changeChannel(1);
+  };
+
+  const onWhiteButton = () => {
+    if (resetReady) {
+      resetTV();
+      return;
+    }
+    if (broken || !on || transition) return;
+    playStatic();
+    if (!inVideoChannel) {
+      setTransition(null);
+      setSlide(null);
+      setVideoIndex(0);
+      setVideoPaused(false);
+      lastVideoSlapRef.current = 0;
+      setVideoMode(true);
+      return;
+    }
+    setVideoIndex((i) => (i + 1) % POWER_VIDEOS.length);
+    setVideoPaused(false);
+    lastVideoSlapRef.current = 0;
+  };
+
+  // play the selected power-channel video whenever it (re)enters the screen
+  useEffect(() => {
+    if (!inVideoChannel) return;
+    const v = videoRef.current;
+    if (!v) return;
+    v.muted = mutedRef.current;
+    try {
+      v.currentTime = 0;
+    } catch {}
+    setVideoPaused(false);
+    void v.play().catch(() => setVideoPaused(true));
+    return () => {
+      try {
+        v.pause();
+      } catch {}
+    };
+  }, [inVideoChannel, videoIndex]);
+
+  // kill video audio when the tube loses power or breaks
+  useEffect(() => {
+    const v = videoRef.current;
+    if (v && (!on || broken)) {
+      v.pause();
+      setVideoPaused(true);
+    }
+  }, [on, broken, inVideoChannel]);
+
   // warm the glitch clips so they start instantly on the first channel change
   useEffect(() => {
     for (let i = 1; i <= CLIP_COUNT; i += 1) {
@@ -1661,9 +1877,47 @@ export default function CrtHome() {
   useEffect(
     () => () => {
       if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
+      if (leverPowerTimerRef.current !== null) window.clearTimeout(leverPowerTimerRef.current);
+      if (leverFinishTimerRef.current !== null) window.clearTimeout(leverFinishTimerRef.current);
     },
     [],
   );
+
+  // arc the lightning from the visible lever to the white channel button
+  useLayoutEffect(() => {
+    if (!powerMode) {
+      setBolt(null);
+      return;
+    }
+    const measure = () => {
+      const lever = Array.from(document.querySelectorAll<HTMLElement>("[data-crt-lever]")).find(
+        (el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0;
+        },
+      );
+      const target = document.querySelector<HTMLElement>("[data-crt-second-anchor]");
+      if (!lever || !target) return;
+      const lr = lever.getBoundingClientRect();
+      const tr = target.getBoundingClientRect();
+      if (tr.width <= 0 || tr.height <= 0) return;
+      const x1 = lr.left + lr.width * 0.64;
+      const y1 = lr.top + lr.height * 0.84;
+      const x2 = tr.left + tr.width / 2;
+      const y2 = tr.top + tr.height / 2;
+      const { main, branches } = buildBolt(x1, y1, x2, y2);
+      setBolt({ main, branches, x1, y1, x2, y2, w: window.innerWidth, h: window.innerHeight });
+    };
+    measure();
+    const raf = requestAnimationFrame(measure);
+    window.addEventListener("resize", measure);
+    rootRef.current?.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", measure);
+      rootRef.current?.removeEventListener("scroll", measure);
+    };
+  }, [powerMode, powerPulse]);
 
   // restore mute, watch reduced-motion preference
   useEffect(() => {
@@ -1836,7 +2090,7 @@ export default function CrtHome() {
 
   // idle screensaver: bouncing logo after a quiet minute, any input wakes the tv
   useEffect(() => {
-    if (!on || broken || reducedMotion) {
+    if (!on || broken || reducedMotion || inVideoChannel) {
       setScreensaver(false);
       return;
     }
@@ -1859,7 +2113,7 @@ export default function CrtHome() {
       if (timer !== null) window.clearTimeout(timer);
       for (const ev of events) window.removeEventListener(ev, arm);
     };
-  }, [on, broken, reducedMotion]);
+  }, [on, broken, reducedMotion, inVideoChannel]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -1887,7 +2141,7 @@ export default function CrtHome() {
         return;
       }
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-        if (!on || broken || transition || source !== "home") return;
+        if (!on || broken || transition || inVideoChannel || source !== "home") return;
         event.preventDefault();
         changeItem(event.key === "ArrowLeft" ? -1 : 1);
         return;
@@ -1920,6 +2174,7 @@ export default function CrtHome() {
     broken,
     transition,
     source,
+    inVideoChannel,
   ]);
 
   const incomingAnim = slide
@@ -1931,49 +2186,57 @@ export default function CrtHome() {
   const screenHasControls =
     (source === "about" && channel !== 0) || (source === "work" && workPage === 2);
   const screenButton = on && !broken && !transition && !screenHasControls;
-  const liveText = !plugged
-    ? "tv unplugged. drag the plug to an outlet, or press 1 to 5 to tune in."
-    : tripped
-      ? "surge protector tripped. press the power switch to reset it."
-      : !stripOn
-        ? "strip power off."
-        : !tvOn
-          ? "tv off."
-          : broken
-            ? "tv broken. the channel button resets it after 20 seconds."
-            : source === "home" && story && item
-              ? `home, channel ${channel + 1} of ${totalChannels}, ${story.label}: ${item.label} ${item.value}${item.unit ?? ""}. ${item.note ?? story.sentence ?? ""}`
-              : source === "home"
-                ? status.kind === "offline"
-                  ? "status unreachable: no live link, no snapshot"
-                  : "home, status unavailable"
-              : source === "work" && project
-                ? `work, channel ${channel + 1} of ${totalChannels}, ${project.title}, screen ${workPage + 1} of 3: ${
-                    workPage === 0
-                      ? project.status
-                      : workPage === 1
-                        ? project.summary
-                        : "repo and case study links"
-                  }`
-                : source === "about"
-                  ? `about, channel ${channel + 1} of 3: ${
-                      channel === 0
-                        ? aboutPaused
-                          ? "about, scroll paused"
-                          : "about, scrolling"
-                        : channel === 1
-                          ? "resume"
-                          : "contact"
-                    }`
-                  : source === "friends" && friendApp
-                    ? `friends, channel ${channel + 1} of ${totalChannels}, ${friendApp.name}, ${friendApp.status}. ${friendApp.description} hosted at ${friendApp.host}.`
-                    : source === "gallery" && photo
-                      ? `gallery, photo ${channel + 1} of ${totalChannels}: ${photo.caption}`
-                      : "";
+  const channelText = inVideoChannel
+    ? `power channel, video ${videoIndex + 1} of ${POWER_VIDEOS.length}: ${activeVideo.title}, ${videoPaused ? "paused" : "playing"}. slap to ${videoPaused ? "play" : "pause"}, double slap to restart, white button for the next video.`
+    : source === "home" && story && item
+      ? `home, channel ${channel + 1} of ${totalChannels}, ${story.label}: ${item.label} ${item.value}${item.unit ?? ""}. ${item.note ?? story.sentence ?? ""}`
+      : source === "home"
+        ? status.kind === "offline"
+          ? "status unreachable: no live link, no snapshot"
+          : "home, status unavailable"
+        : source === "work" && project
+          ? `work, channel ${channel + 1} of ${totalChannels}, ${project.title}, screen ${workPage + 1} of 3: ${
+              workPage === 0
+                ? project.status
+                : workPage === 1
+                  ? project.summary
+                  : "repo and case study links"
+            }`
+          : source === "about"
+            ? `about, channel ${channel + 1} of 3: ${
+                channel === 0
+                  ? aboutPaused
+                    ? "about, scroll paused"
+                    : "about, scrolling"
+                  : channel === 1
+                    ? "resume"
+                    : "contact"
+              }`
+            : source === "friends" && friendApp
+              ? `friends, channel ${channel + 1} of ${totalChannels}, ${friendApp.name}, ${friendApp.status}. ${friendApp.description} hosted at ${friendApp.host}.`
+              : source === "gallery" && photo
+                ? `gallery, photo ${channel + 1} of ${totalChannels}: ${photo.caption}`
+                : "";
+  const liveText = broken
+    ? "tv broken. the channel button resets it after 20 seconds."
+    : powerMode
+      ? tvOn
+        ? `power mode, running without mains. ${channelText}`
+        : "power mode, tv off."
+      : !plugged
+        ? "tv unplugged. drag the plug to an outlet, or press 1 to 5 to tune in."
+        : tripped
+          ? "surge protector tripped. press the power switch to reset it."
+          : !stripOn
+            ? "strip power off."
+            : !tvOn
+              ? "tv off."
+              : channelText;
 
   return (
     <div
       ref={rootRef}
+      data-crt-power-mode={powerMode ? "true" : "false"}
       className="crt-root fixed inset-0 z-[100] flex select-none flex-col overflow-y-auto bg-ink text-text"
     >
       {/* ambient room glow from the current channel; fades out when the tv is off or broken */}
@@ -2148,8 +2411,11 @@ export default function CrtHome() {
                   : "turn strip power on"
             }
             aria-pressed={stripOn}
+            data-crt-strip-power
             title={tripped ? "reset breaker" : "power"}
-            className="flex h-9 w-6 shrink-0 items-center justify-center rounded-[5px] border border-[#3f3d38] bg-[linear-gradient(180deg,#3a3936,#1d1c1a)] p-[2px] shadow-[inset_0_2px_3px_rgba(0,0,0,.8),0_1px_0_rgba(255,255,255,.2)] sm:h-11 sm:w-7"
+            className={`flex h-9 w-6 shrink-0 items-center justify-center rounded-[5px] border border-[#3f3d38] bg-[linear-gradient(180deg,#3a3936,#1d1c1a)] p-[2px] shadow-[inset_0_2px_3px_rgba(0,0,0,.8),0_1px_0_rgba(255,255,255,.2)] sm:h-11 sm:w-7 ${
+              powerMode ? "crt-rainbow crt-rainbow-strip" : ""
+            }`}
           >
             <span
               className={`grid h-full w-full place-items-center rounded-[4px] font-mono text-[0.55rem] font-bold shadow-[inset_0_1px_0_rgba(255,255,255,.45),inset_0_-1px_1px_rgba(0,0,0,.35),0_1px_2px_rgba(0,0,0,.5)] transition-all sm:text-[0.62rem] ${
@@ -2174,15 +2440,17 @@ export default function CrtHome() {
         >
           <path
             d={wires.wire}
+            className={powerMode ? "crt-rainbow-wire" : undefined}
             stroke="var(--color-cyan)"
             strokeWidth="3.4"
             strokeLinecap="round"
             strokeLinejoin="round"
             style={{
-              filter: energized
-                ? "drop-shadow(0 0 2px rgba(34,211,238,.95)) drop-shadow(0 0 7px rgba(34,211,238,.55))"
-                : "none",
-              opacity: energized ? 1 : 0.78,
+              filter:
+                powerMode || !energized
+                  ? undefined
+                  : "drop-shadow(0 0 2px rgba(34,211,238,.95)) drop-shadow(0 0 7px rgba(34,211,238,.55))",
+              opacity: powerMode ? 1 : energized ? 1 : 0.78,
               transition: "opacity 200ms ease, filter 200ms ease",
             }}
           />
@@ -2192,8 +2460,76 @@ export default function CrtHome() {
             strokeWidth="0.8"
             strokeLinecap="round"
             strokeLinejoin="round"
-            style={{ opacity: energized ? 0.75 : 0.35 }}
+            style={{ opacity: powerMode ? 0.85 : energized ? 0.75 : 0.35 }}
           />
+        </svg>
+      ) : null}
+
+      {powerMode && bolt ? (
+        <svg
+          aria-hidden
+          data-crt-lightning
+          viewBox={`0 0 ${bolt.w} ${bolt.h}`}
+          preserveAspectRatio="none"
+          className="pointer-events-none fixed inset-0 z-[60] h-full w-full"
+        >
+          <defs>
+            <filter id="crt-bolt-glow" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="5" />
+            </filter>
+          </defs>
+          <g key={powerPulse} className="crt-lightning">
+            <path
+              d={bolt.main}
+              fill="none"
+              stroke="#22d3ee"
+              strokeWidth="11"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity="0.55"
+              filter="url(#crt-bolt-glow)"
+            />
+            <path
+              d={bolt.main}
+              fill="none"
+              stroke="#a78bfa"
+              strokeWidth="5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity="0.5"
+            />
+            <path
+              d={bolt.main}
+              fill="none"
+              stroke="#f4fdff"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {bolt.branches.map((d, i) => (
+              <path
+                key={i}
+                d={d}
+                fill="none"
+                stroke="#bdf3fb"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                opacity="0.85"
+              />
+            ))}
+            <circle cx={bolt.x1} cy={bolt.y1} r="5.5" fill="#ffffff" />
+            <circle
+              className="crt-lightning-ring"
+              cx={bolt.x2}
+              cy={bolt.y2}
+              r="10"
+              fill="none"
+              stroke="#e0f7ff"
+              strokeWidth="2.5"
+            />
+            <circle cx={bolt.x2} cy={bolt.y2} r="5" fill="#ffffff" />
+          </g>
         </svg>
       ) : null}
 
@@ -2239,12 +2575,21 @@ export default function CrtHome() {
       ) : null}
 
       <div className="relative z-10 flex flex-1 px-4 py-6 sm:px-8 xl:py-4">
-        <div className="relative m-auto flex w-full max-w-[54rem] flex-col items-center gap-6 sm:flex-row sm:items-end sm:justify-center sm:gap-3 xl:max-w-[60rem]">
+        <div
+          className={`relative m-auto flex w-full max-w-[54rem] flex-col items-center gap-6 sm:flex-row sm:items-end sm:justify-center sm:gap-3 xl:max-w-[60rem] ${
+            powerMode ? "crt-power-row" : ""
+          }`}
+        >
           {/* sticky note covering the keypad, docked beside the tv on desktop */}
           <div className="crt-note-dock absolute top-[48px] z-20 hidden xl:block">
             <div className="relative flex h-[156px] w-44 items-center justify-center">
               <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-                <LeverSwitch onThrow={playLever} onPowered={playPowerUp} />
+                <LeverSwitch
+                  down={leverDown}
+                  powered={powerMode}
+                  anim={leverAnim}
+                  onToggle={toggleLever}
+                />
               </div>
               {!noteGone ? (
                 <div className="relative z-10">
@@ -2263,6 +2608,7 @@ export default function CrtHome() {
           >
             <div
               ref={screenRef}
+              data-crt-screen
               onClick={(e) => {
                 e.stopPropagation();
                 slapTV(e);
@@ -2280,7 +2626,9 @@ export default function CrtHome() {
               aria-label={screenButton ? "slap the tv screen" : undefined}
               aria-keyshortcuts={screenButton ? "s" : undefined}
               title="slap it"
-              className="relative aspect-[4/3] cursor-pointer overflow-hidden rounded-[1.5rem] border-[5px] border-[#04070a] bg-[radial-gradient(120%_120%_at_50%_38%,#0d141c_0%,#070b10_68%,#030508_100%)] shadow-[inset_0_0_60px_18px_rgba(0,0,0,.75)] [container-type:inline-size] sm:rounded-[1.9rem] sm:border-[7px]"
+              className={`relative aspect-[4/3] cursor-pointer overflow-hidden rounded-[1.5rem] border-[5px] border-[#04070a] bg-[radial-gradient(120%_120%_at_50%_38%,#0d141c_0%,#070b10_68%,#030508_100%)] shadow-[inset_0_0_60px_18px_rgba(0,0,0,.75)] [container-type:inline-size] sm:rounded-[1.9rem] sm:border-[7px] ${
+                powerMode ? "crt-power-screen" : ""
+              }`}
             >
               <div className={`absolute inset-0 ${collapse ? "crt-collapse" : ""}`}>
                 {photo && lit ? (
@@ -2294,12 +2642,46 @@ export default function CrtHome() {
                   </>
                 ) : null}
 
+                {inVideoChannel ? (
+                  <div
+                    key={`video-${videoIndex}`}
+                    data-crt-video-layer
+                    className={`absolute inset-0 z-10 bg-black ${lit ? "" : "hidden"}`}
+                  >
+                    <video
+                      ref={videoRef}
+                      src={activeVideo.src}
+                      data-crt-video
+                      className="pointer-events-none absolute inset-0 h-full w-full select-none object-contain"
+                      playsInline
+                      preload="auto"
+                      muted={muted}
+                      loop
+                    />
+                    <div
+                      className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 bg-[linear-gradient(180deg,rgba(0,0,0,.72),transparent)] p-[5.5%] pb-0 font-mono text-[0.6rem] font-bold uppercase tracking-[0.12em] text-white/90 sm:text-[0.72rem]"
+                      style={{ textShadow: "0 1px 4px rgba(0,0,0,.9)" }}
+                    >
+                      <span className="shrink-0">
+                        power {String(videoIndex + 1).padStart(2, "0")}/
+                        {String(POWER_VIDEOS.length).padStart(2, "0")}
+                      </span>
+                      <span className="truncate text-right">{activeVideo.title}</span>
+                    </div>
+                    {videoPaused ? (
+                      <span className="pointer-events-none absolute bottom-[5.5%] right-[5.5%] z-10 rounded-[3px] bg-black/70 px-2 py-0.5 font-mono text-[0.55rem] font-bold uppercase tracking-[0.12em] text-white/90">
+                        paused
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
+
                 {/* picture: starting channel stays up until the glitch clip ends */}
                 <div
                   key={`${source}-${channel}-${channelEpoch}`}
                   className={`absolute inset-0 z-10 flex flex-col p-[5.5%] ${
                     source === "gallery" ? "text-white" : "text-ink"
-                  } ${lit ? "" : "hidden"}`}
+                  } ${lit && !inVideoChannel ? "" : "hidden"}`}
                   style={
                     source === "gallery"
                       ? { background: "transparent" }
@@ -2496,6 +2878,27 @@ export default function CrtHome() {
                   </div>
                 </div>
               ) : null}
+
+              {powerMode && lit && !inVideoChannel ? (
+                <div
+                  key={`power-banner-${powerPulse}`}
+                  data-crt-power-banner
+                  aria-hidden
+                  className="crt-power-banner pointer-events-none absolute inset-x-0 top-1/2 z-[44] -translate-y-1/2 border-y-2 border-white/85 bg-black/70 py-[2.4cqw] text-center"
+                >
+                  <span className="crt-power-banner-text block pl-[0.3em] font-mono text-[clamp(1.25rem,7.2cqw,3rem)] font-bold uppercase leading-none tracking-[0.3em] text-white">
+                    POWER MODE
+                  </span>
+                </div>
+              ) : null}
+
+              {powerMode && powerPulse > 0 ? (
+                <div
+                  key={`power-burst-${powerPulse}`}
+                  aria-hidden
+                  className="crt-power-burst pointer-events-none absolute inset-0 z-[46]"
+                />
+              ) : null}
             </div>
 
             {/* bottom casing: not a slap trigger */}
@@ -2506,17 +2909,19 @@ export default function CrtHome() {
               <div className="relative flex items-center gap-2.5">
                 <span
                   aria-hidden
+                  data-crt-light
                   className={`size-1.5 rounded-full ${
                     updateNotice === "blink"
                       ? reducedMotion
                         ? "bg-green shadow-[0_0_9px_var(--color-green)]"
                         : "crt-light-blink"
-                      : on && !broken
-                        ? "bg-cyan shadow-[0_0_8px_var(--color-cyan)]"
-                        : "bg-line"
+                      : powerMode
+                        ? "crt-rainbow crt-rainbow-light bg-cyan"
+                        : on && !broken
+                          ? "bg-cyan shadow-[0_0_8px_var(--color-cyan)]"
+                          : "bg-line"
                   }`}
                 />
-                <SourceChip state={status} />
                 {updateNotice === "message" ? (
                   <span
                     role="status"
@@ -2539,16 +2944,21 @@ export default function CrtHome() {
                   }}
                   aria-label={tvOn ? "turn tv off" : "turn tv on"}
                   aria-pressed={tvOn}
+                  data-crt-tv-power
                   title={tvOn ? "turn tv off" : "turn tv on"}
-                  className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-full border border-[#3f3d38] bg-[linear-gradient(180deg,#34322f,#151413)] shadow-[inset_0_1px_2px_rgba(0,0,0,.75),0_1px_0_rgba(255,255,255,.14)] transition-colors hover:border-[#6b2b2b] active:translate-y-[1px] sm:size-7"
+                  className={`grid size-6 shrink-0 cursor-pointer place-items-center rounded-full border border-[#3f3d38] bg-[linear-gradient(180deg,#34322f,#151413)] shadow-[inset_0_1px_2px_rgba(0,0,0,.75),0_1px_0_rgba(255,255,255,.14)] transition-colors hover:border-[#6b2b2b] active:translate-y-[1px] sm:size-7 ${
+                    powerMode ? "crt-rainbow crt-rainbow-power" : ""
+                  }`}
                 >
                   <svg
                     viewBox="0 0 24 24"
                     aria-hidden
                     className={`size-3.5 transition-colors sm:size-4 ${
-                      on && !broken
-                        ? "text-[#ff6b5e] drop-shadow-[0_0_4px_rgba(255,107,94,.75)]"
-                        : "text-mute/50"
+                      powerMode
+                        ? "text-[#ff6b5e] drop-shadow-[0_0_5px_rgba(255,107,94,.85)]"
+                        : on && !broken
+                          ? "text-[#ff6b5e] drop-shadow-[0_0_4px_rgba(255,107,94,.75)]"
+                          : "text-mute/50"
                     }`}
                     fill="none"
                     stroke="currentColor"
@@ -2594,21 +3004,35 @@ export default function CrtHome() {
           {/* one-button remote + compact sticky note on mobile */}
           <div className="flex shrink-0 items-center justify-center gap-5 sm:contents">
             <div className="relative flex shrink-0 items-center justify-center sm:hidden">
-              <LeverSwitch onThrow={playLever} onPowered={playPowerUp} />
+              <LeverSwitch
+                down={leverDown}
+                powered={powerMode}
+                anim={leverAnim}
+                onToggle={toggleLever}
+              />
               {!noteGone ? (
                 <div className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
                   <StickyNote color={accent} compact burning={noteBurning} />
                 </div>
               ) : null}
             </div>
-            <div className="flex shrink-0 items-center justify-center rounded-[1.5rem] border border-line bg-[linear-gradient(180deg,#1a212b,#0b1016)] p-3 shadow-[0_20px_40px_-18px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)]">
+            <div className="flex shrink-0 items-center justify-center gap-2 rounded-[1.5rem] border border-line bg-[linear-gradient(180deg,#1a212b,#0b1016)] p-3 shadow-[0_20px_40px_-18px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)] sm:gap-2.5">
               <button
                 type="button"
-                onClick={() => (resetReady ? resetTV() : changeChannel(1))}
+                data-crt-channel-primary
+                onClick={onPrimaryButton}
                 disabled={!resetReady && (transition !== null || !on || broken !== null)}
-                aria-label={resetReady ? "reset tv" : "next channel"}
+                aria-label={
+                  resetReady ? "reset tv" : inVideoChannel ? "back to channel" : "next channel"
+                }
                 aria-keyshortcuts={resetReady ? undefined : "Space ArrowDown"}
-                title={resetReady ? "reset tv" : "next channel (space)"}
+                title={
+                  resetReady
+                    ? "reset tv"
+                    : inVideoChannel
+                      ? "back to channel"
+                      : "next channel (space)"
+                }
                 className="flex size-[3.92rem] items-center justify-center rounded-full border border-black/20 transition-[filter,transform] duration-150 hover:brightness-110 active:translate-y-[2px] disabled:cursor-default disabled:opacity-40 disabled:hover:brightness-100 xl:size-[5.88rem]"
                 style={
                   resetReady
@@ -2635,6 +3059,41 @@ export default function CrtHome() {
                   </svg>
                 ) : null}
               </button>
+              {powerMode ? (
+                <span data-crt-second-anchor className="flex shrink-0">
+                  <button
+                    key={`white-${powerPulse}`}
+                    type="button"
+                    data-crt-second-btn
+                    onClick={onWhiteButton}
+                    disabled={!resetReady && (transition !== null || !on || broken !== null)}
+                    aria-label={
+                      resetReady ? "reset tv" : inVideoChannel ? "next video" : "power channel"
+                    }
+                    title={
+                      resetReady ? "reset tv" : inVideoChannel ? "next video" : "power channel"
+                    }
+                    className="crt-second-btn flex size-[3.92rem] items-center justify-center rounded-full border border-black/20 transition-[filter,transform] duration-150 hover:brightness-110 active:translate-y-[2px] disabled:cursor-default disabled:opacity-40 disabled:hover:brightness-100 xl:size-[5.88rem]"
+                    style={{
+                      background:
+                        "radial-gradient(circle at 35% 28%, #ffffff 0%, #f1f5f9 55%, #cbd5e1 100%)",
+                      boxShadow:
+                        "inset 0 2px 0 rgba(255,255,255,.9), 0 4px 0 #94a3b8, 0 0 28px rgba(255,255,255,.85)",
+                    }}
+                  >
+                    {resetReady ? (
+                      <svg
+                        viewBox="0 0 24 24"
+                        aria-hidden
+                        className="size-7 text-ink/70 sm:size-8 xl:size-12"
+                        fill="currentColor"
+                      >
+                        <path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.1A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+                      </svg>
+                    ) : null}
+                  </button>
+                </span>
+              ) : null}
             </div>
           </div>
         </div>
