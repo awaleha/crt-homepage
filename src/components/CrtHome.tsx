@@ -660,7 +660,8 @@ export default function CrtHome() {
   const [aboutPaused, setAboutPaused] = useState(false);
   const [slide, setSlide] = useState<Slide | null>(null);
   const [transition, setTransition] = useState<Transition | null>(null);
-  const [powered, setPowered] = useState(true);
+  const [stripOn, setStripOn] = useState(true);
+  const [tvOn, setTvOn] = useState(true);
   const [plugOutlet, setPlugOutlet] = useState<number | null>(null);
   const [plugFree, setPlugFree] = useState<{ x: number; y: number } | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
@@ -730,8 +731,8 @@ export default function CrtHome() {
   const nextIdx = transition ? transition.to : (channel + 1) % totalChannels;
   const nextColor = channelColor(source, nextIdx);
   const plugged = plugOutlet !== null;
-  const energized = plugged && !tripped;
-  const on = powered && energized;
+  const energized = plugged && stripOn && !tripped;
+  const on = tvOn && energized;
   const lit = (on && !broken) || collapse;
   const osdLabel =
     source === "home" && story
@@ -813,7 +814,7 @@ export default function CrtHome() {
     setTransition(null);
     setSlide(null);
     setTripped(true);
-    setPowered(false);
+    setStripOn(false);
     playClick();
     playStatic();
     showOsd("breaker tripped");
@@ -947,7 +948,7 @@ export default function CrtHome() {
   const slapTV = useCallback(
     (point?: { clientX: number; clientY: number }) => {
       if (transition || broken) return;
-      if (!plugged || tripped) return;
+      if (!energized) return;
       const el = tvRef.current;
       let frac = 0.5;
       let fracY = 0.4;
@@ -989,10 +990,10 @@ export default function CrtHome() {
           );
         }
       }
-      // a slap wakes a plugged-in tv that is switched off
-      if (!powered) {
+      // a slap wakes a powered tv that is switched off
+      if (!tvOn) {
         playSlap();
-        setPowered(true);
+        setTvOn(true);
         idRef.current += 1;
         setFlash(idRef.current);
         return;
@@ -1018,18 +1019,17 @@ export default function CrtHome() {
         }
       }
     },
-    [source, changeItem, transition, broken, plugged, tripped, powered, playSlap, playBreak],
+    [source, changeItem, transition, broken, energized, tvOn, playSlap, playBreak],
   );
 
-  const togglePower = () => {
+  const toggleStripPower = () => {
     playClick();
-    if (broken) return;
     if (tripped) {
       // the breaker tripped the switch off; clicking it back on resets the strip
       breakerEventsRef.current = [];
       setTripped(false);
-      setPowered(true);
-      if (plugged) {
+      setStripOn(true);
+      if (plugged && tvOn && !broken) {
         idRef.current += 1;
         setFlash(idRef.current);
         playStatic();
@@ -1037,11 +1037,22 @@ export default function CrtHome() {
       }
       return;
     }
-    if (powered) {
+    if (stripOn) {
       setTransition(null);
       setSlide(null);
     }
-    setPowered(!powered);
+    setStripOn(!stripOn);
+  };
+
+  const toggleTvPower = () => {
+    // no mains, no button: the set is dead until the plug or strip gives it power back
+    if (broken || !energized) return;
+    playClick();
+    if (tvOn) {
+      setTransition(null);
+      setSlide(null);
+    }
+    setTvOn(!tvOn);
   };
 
   const nearestOutlet = (clientX: number, clientY: number) => {
@@ -1259,7 +1270,8 @@ export default function CrtHome() {
   const resetTV = () => {
     setBroken(null);
     setShowReset(false);
-    setPowered(true);
+    setTvOn(true);
+    setStripOn(true);
     setTripped(false);
     setScreensaver(false);
     breakerEventsRef.current = [];
@@ -1594,35 +1606,37 @@ export default function CrtHome() {
     ? "tv unplugged. drag the plug to an outlet, or press 1 to 5 to tune in."
     : tripped
       ? "surge protector tripped. press the power switch to reset it."
-      : !powered
-        ? "tv off."
-        : broken
-          ? "tv broken. a reset button appears after 20 seconds."
-          : source === "home" && story && item
-            ? `home, channel ${channel + 1} of ${totalChannels}, ${story.label}: ${item.label} ${item.value}${item.unit ?? ""}. ${item.note ?? story.sentence ?? ""}`
-            : source === "work" && project
-              ? `work, channel ${channel + 1} of ${totalChannels}, ${project.title}, screen ${workPage + 1} of 3: ${
-                  workPage === 0
-                    ? project.status
-                    : workPage === 1
-                      ? project.summary
-                      : "repo and case study links"
-                }`
-              : source === "about"
-                ? `about, channel ${channel + 1} of 3: ${
-                    channel === 0
-                      ? aboutPaused
-                        ? "about, scroll paused"
-                        : "about, scrolling"
-                      : channel === 1
-                        ? "resume"
-                        : "contact"
+      : !stripOn
+        ? "strip power off."
+        : !tvOn
+          ? "tv off."
+          : broken
+            ? "tv broken. a reset button appears after 20 seconds."
+            : source === "home" && story && item
+              ? `home, channel ${channel + 1} of ${totalChannels}, ${story.label}: ${item.label} ${item.value}${item.unit ?? ""}. ${item.note ?? story.sentence ?? ""}`
+              : source === "work" && project
+                ? `work, channel ${channel + 1} of ${totalChannels}, ${project.title}, screen ${workPage + 1} of 3: ${
+                    workPage === 0
+                      ? project.status
+                      : workPage === 1
+                        ? project.summary
+                        : "repo and case study links"
                   }`
-                : source === "friends" && friendApp
-                  ? `friends, channel ${channel + 1} of ${totalChannels}, ${friendApp.name}, ${friendApp.status}. ${friendApp.description} hosted at ${friendApp.host}.`
-                  : source === "gallery" && photo
-                    ? `gallery, photo ${channel + 1} of ${totalChannels}: ${photo.caption}`
-                    : "";
+                : source === "about"
+                  ? `about, channel ${channel + 1} of 3: ${
+                      channel === 0
+                        ? aboutPaused
+                          ? "about, scroll paused"
+                          : "about, scrolling"
+                        : channel === 1
+                          ? "resume"
+                          : "contact"
+                    }`
+                  : source === "friends" && friendApp
+                    ? `friends, channel ${channel + 1} of ${totalChannels}, ${friendApp.name}, ${friendApp.status}. ${friendApp.description} hosted at ${friendApp.host}.`
+                    : source === "gallery" && photo
+                      ? `gallery, photo ${channel + 1} of ${totalChannels}: ${photo.caption}`
+                      : "";
 
   return (
     <div
@@ -1777,22 +1791,26 @@ export default function CrtHome() {
 
           <button
             type="button"
-            onClick={togglePower}
+            onClick={toggleStripPower}
             aria-label={
-              tripped ? "reset breaker and turn tv on" : powered ? "turn tv off" : "turn tv on"
+              tripped
+                ? "reset breaker and turn power on"
+                : stripOn
+                  ? "turn strip power off"
+                  : "turn strip power on"
             }
-            aria-pressed={powered}
+            aria-pressed={stripOn}
             title={tripped ? "reset breaker" : "power"}
             className="flex h-9 w-6 shrink-0 items-center justify-center rounded-[5px] border border-[#3f3d38] bg-[linear-gradient(180deg,#3a3936,#1d1c1a)] p-[2px] shadow-[inset_0_2px_3px_rgba(0,0,0,.8),0_1px_0_rgba(255,255,255,.2)] sm:h-11 sm:w-7"
           >
             <span
               className={`grid h-full w-full place-items-center rounded-[4px] font-mono text-[0.55rem] font-bold shadow-[inset_0_1px_0_rgba(255,255,255,.45),inset_0_-1px_1px_rgba(0,0,0,.35),0_1px_2px_rgba(0,0,0,.5)] transition-all sm:text-[0.62rem] ${
-                powered
+                stripOn
                   ? "bg-[linear-gradient(180deg,#ff6b5e_0%,#e02424_55%,#a80f0f_100%)] text-white"
                   : "bg-[linear-gradient(180deg,#7a1c1c,#3a0b0b)] text-red-200/40"
               }`}
             >
-              {powered ? "I" : "O"}
+              {stripOn ? "I" : "O"}
             </span>
           </button>
         </nav>
@@ -2169,18 +2187,18 @@ export default function CrtHome() {
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    togglePower();
+                    toggleTvPower();
                   }}
-                  aria-label={powered ? "turn tv off" : "turn tv on"}
-                  aria-pressed={powered}
-                  title={powered ? "turn tv off" : "turn tv on"}
+                  aria-label={tvOn ? "turn tv off" : "turn tv on"}
+                  aria-pressed={tvOn}
+                  title={tvOn ? "turn tv off" : "turn tv on"}
                   className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-full border border-[#3f3d38] bg-[linear-gradient(180deg,#34322f,#151413)] shadow-[inset_0_1px_2px_rgba(0,0,0,.75),0_1px_0_rgba(255,255,255,.14)] transition-colors hover:border-[#6b2b2b] active:translate-y-[1px] sm:size-7"
                 >
                   <svg
                     viewBox="0 0 24 24"
                     aria-hidden
                     className={`size-3.5 transition-colors sm:size-4 ${
-                      powered
+                      on
                         ? "text-[#ff6b5e] drop-shadow-[0_0_4px_rgba(255,107,94,.75)]"
                         : "text-mute/50"
                     }`}
