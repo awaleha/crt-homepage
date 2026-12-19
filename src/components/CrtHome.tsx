@@ -685,51 +685,243 @@ function StickyNote({
   );
 }
 
-function LeverSwitch({ onPull }: { onPull: () => void }) {
-  const [pulled, setPulled] = useState(false);
+const PLASMA_T_PATH =
+  "M30 51.2 Q30 50 31.2 50 H67 V45 Q67 43 69 43 H76 Q78 43 78 45 V63 Q78 65 76 65 H69 Q67 65 67 63 V58 H31.2 Q30 58 30 56.8 Z";
+
+function LeverSwitch({
+  onThrow,
+  onPowered,
+}: {
+  onThrow: () => void;
+  onPowered: () => void;
+}) {
+  const [down, setDown] = useState(false);
+  const [powered, setPowered] = useState(false);
+  const [anim, setAnim] = useState<"crt-lever-anim-down" | "crt-lever-anim-up" | null>(null);
+  const busyRef = useRef(false);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    },
+    [],
+  );
+
   return (
-    <div className="relative flex h-[108px] w-[98px] shrink-0 items-center justify-center overflow-hidden rounded-[0.55rem] border border-[#5a6572] bg-[linear-gradient(180deg,#4d5866_0%,#333c48_45%,#1d242d_100%)] shadow-[0_14px_30px_-14px_rgba(0,0,0,.95),inset_0_1px_0_rgba(255,255,255,.16),inset_0_-2px_5px_rgba(0,0,0,.55)]">
-      {/* embossed cover rings */}
-      <span className="pointer-events-none absolute -right-[18px] top-1/2 size-[78px] -translate-y-1/2 rounded-full border border-black/25 shadow-[inset_0_1px_0_rgba(255,255,255,.16),0_1px_0_rgba(255,255,255,.08)]" />
-      <span className="pointer-events-none absolute -right-[5px] top-1/2 size-[52px] -translate-y-1/2 rounded-full border border-black/25 shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_1px_0_rgba(255,255,255,.07)]" />
-      {/* faceplate seam */}
-      <span className="pointer-events-none absolute inset-[5px] rounded-[0.35rem] border border-white/[0.07] shadow-[inset_0_1px_0_rgba(255,255,255,.08)]" />
-      {/* cover bolt */}
-      <span className="pointer-events-none absolute bottom-[7px] right-[7px] grid size-[11px] place-items-center rounded-full border border-black/70 bg-[radial-gradient(circle_at_35%_30%,#8994a2,#3b444f_65%,#1a2028)] shadow-[inset_0_1px_0_rgba(255,255,255,.3),0_1px_1px_rgba(0,0,0,.6)]">
-        <span className="h-[1px] w-[6px] rotate-[35deg] rounded bg-black/65" />
-      </span>
-      {/* black pivot cam */}
-      <span className="pointer-events-none absolute left-[6px] top-1/2 grid h-[42px] w-[30px] -translate-y-1/2 place-items-center rounded-[4px] border border-black/80 bg-[linear-gradient(180deg,#232a33,#090d12)] shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_2px_4px_rgba(0,0,0,.65)]">
-        <span className="absolute inset-x-[4px] top-[5px] h-[1.5px] rounded bg-white/10" />
-        <span className="absolute inset-x-[4px] bottom-[5px] h-[1.5px] rounded bg-black/70" />
-        <span className="size-[12px] rounded-full border border-black/80 bg-[radial-gradient(circle_at_35%_30%,#6f7a87,#2a323c_70%)] shadow-[inset_0_1px_0_rgba(255,255,255,.25)]" />
-      </span>
+    <div
+      data-lever-powered={powered ? "true" : "false"}
+      className={`crt-plasma-lever relative h-[108px] w-[98px] shrink-0 drop-shadow-[0_14px_28px_rgba(0,0,0,0.92)] ${
+        down ? "crt-lever-down" : ""
+      } ${powered ? "crt-lever-powered" : ""} ${anim ?? ""}`}
+    >
+      <svg
+        viewBox="0 0 98 108"
+        aria-hidden
+        focusable="false"
+        className="pointer-events-none block h-full w-full overflow-hidden"
+      >
+        <defs>
+          <linearGradient id="lvp-shell" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#1a2634" />
+            <stop offset="0.45" stopColor="#0b1119" />
+            <stop offset="1" stopColor="#04070b" />
+          </linearGradient>
+          <radialGradient id="lvp-halo" cx="0.28" cy="0.5" r="0.85">
+            <stop offset="0" stopColor="#22d3ee" stopOpacity="0.4" />
+            <stop offset="0.45" stopColor="#0e7490" stopOpacity="0.13" />
+            <stop offset="1" stopColor="#000000" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient
+            id="lvp-blade-off"
+            x1="0"
+            y1="43"
+            x2="0"
+            y2="65"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop offset="0" stopColor="#243342" />
+            <stop offset="0.5" stopColor="#131d28" />
+            <stop offset="1" stopColor="#080e15" />
+          </linearGradient>
+          <linearGradient
+            id="lvp-blade-on"
+            x1="0"
+            y1="43"
+            x2="0"
+            y2="65"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop offset="0" stopColor="#a5f3fc" />
+            <stop offset="0.36" stopColor="#22d3ee" />
+            <stop offset="0.72" stopColor="#0891b2" />
+            <stop offset="1" stopColor="#164e63" />
+          </linearGradient>
+          <linearGradient id="lvp-hub" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#3c4b5c" />
+            <stop offset="0.55" stopColor="#1a2430" />
+            <stop offset="1" stopColor="#070b10" />
+          </linearGradient>
+          <filter id="lvp-blur" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="2.4" />
+          </filter>
+          <filter id="lvp-blur-sm" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="1.1" />
+          </filter>
+        </defs>
+
+        <polygon
+          points="1,12 12,1 86,1 97,12 97,96 86,107 12,107 1,96"
+          fill="url(#lvp-shell)"
+          className="crt-plasma-frame"
+          strokeWidth="1"
+        />
+        <ellipse
+          className="crt-plasma-halo"
+          cx="38"
+          cy="54"
+          rx="40"
+          ry="42"
+          fill="url(#lvp-halo)"
+        />
+
+        <rect
+          className="crt-plasma-pip"
+          x="7.6"
+          y="42"
+          width="3"
+          height="6"
+          rx="1"
+          fill="#22d3ee"
+        />
+        <rect
+          className="crt-plasma-pip"
+          x="7.6"
+          y="50"
+          width="3"
+          height="6"
+          rx="1"
+          fill="#a78bfa"
+        />
+        <rect
+          className="crt-plasma-pip"
+          x="7.6"
+          y="58"
+          width="3"
+          height="6"
+          rx="1"
+          fill="#22d3ee"
+        />
+
+        <g className="crt-lever-arm">
+          <path
+            className="crt-plasma-glow"
+            d={PLASMA_T_PATH}
+            fill="#22d3ee"
+            filter="url(#lvp-blur)"
+          />
+          <rect
+            x="24"
+            y="45.5"
+            width="11"
+            height="17"
+            rx="3.2"
+            fill="url(#lvp-hub)"
+            stroke="#05090d"
+            strokeWidth="0.8"
+          />
+          <path
+            d={PLASMA_T_PATH}
+            fill="url(#lvp-blade-off)"
+            stroke="#3a4e60"
+            strokeWidth="0.65"
+            strokeLinejoin="round"
+          />
+          <path
+            className="crt-plasma-blade-on"
+            d={PLASMA_T_PATH}
+            fill="url(#lvp-blade-on)"
+            stroke="#bdf3fb"
+            strokeWidth="0.65"
+            strokeLinejoin="round"
+          />
+          <g className="crt-plasma-core">
+            <path
+              d="M32 54 H71 M72.5 46 V62"
+              fill="none"
+              stroke="#22d3ee"
+              strokeWidth="4"
+              strokeLinecap="round"
+              opacity="0.5"
+              filter="url(#lvp-blur-sm)"
+            />
+            <path
+              d="M32 54 H70 M72.5 46.5 V61.5"
+              fill="none"
+              stroke="#f2feff"
+              strokeWidth="1.55"
+              strokeLinecap="round"
+            />
+          </g>
+        </g>
+
+        <circle cx="26" cy="54" r="9.4" fill="url(#lvp-hub)" stroke="#060a0e" strokeWidth="0.9" />
+        <circle
+          className="crt-plasma-ring"
+          cx="26"
+          cy="54"
+          r="7.2"
+          fill="none"
+          stroke="#22d3ee"
+          strokeWidth="1"
+        />
+        <circle
+          className="crt-plasma-ring-glow"
+          cx="26"
+          cy="54"
+          r="7.2"
+          fill="none"
+          stroke="#67e8f9"
+          strokeWidth="2.4"
+          filter="url(#lvp-blur-sm)"
+        />
+        <circle cx="26" cy="54" r="3.6" fill="#09131c" stroke="#3d5a70" strokeWidth="0.6" />
+        <circle className="crt-plasma-dot" cx="26" cy="54" r="1.6" fill="#a5f3fc" />
+        <path
+          d="M21.4 48.8 A7 7 0 0 1 30.2 48.2"
+          fill="none"
+          stroke="#e0fbff"
+          strokeWidth="0.55"
+          strokeLinecap="round"
+          opacity="0.55"
+        />
+      </svg>
       <button
         type="button"
         role="switch"
-        aria-checked={pulled}
-        aria-label="industrial lever switch"
-        disabled={pulled}
+        aria-checked={down}
+        aria-label="plasma breaker lever"
         onClick={(e) => {
           e.stopPropagation();
-          setPulled(true);
-          onPull();
+          if (busyRef.current) return;
+          busyRef.current = true;
+          const next = !down;
+          setDown(next);
+          if (!next) setPowered(false);
+          setAnim(next ? "crt-lever-anim-down" : "crt-lever-anim-up");
+          onThrow();
+          timerRef.current = window.setTimeout(() => {
+            timerRef.current = null;
+            setAnim(null);
+            busyRef.current = false;
+            if (next) {
+              setPowered(true);
+              onPowered();
+            }
+          }, 650);
         }}
-        className="absolute inset-0 z-10 cursor-pointer rounded-[0.55rem] disabled:cursor-default"
-      >
-        <span
-          className={`absolute left-[20px] top-1/2 block h-[16px] w-[60px] origin-left -translate-y-1/2 ${
-            pulled ? "crt-lever-pulled" : ""
-          }`}
-          style={pulled ? undefined : { transform: "rotate(-45deg)" }}
-        >
-          <span className="absolute left-0 top-1/2 h-[19px] w-[16px] -translate-y-1/2 rounded-[3px] border border-black/80 bg-[linear-gradient(180deg,#2b333c,#090d12)] shadow-[inset_0_1px_0_rgba(255,255,255,.16)]" />
-          <span className="absolute left-[10px] top-1/2 h-[15px] w-[50px] -translate-y-1/2 rounded-l-[3px] rounded-r-[8px] border border-[#7c2d12]/70 bg-[linear-gradient(180deg,#ff8a5c_0%,#ef5a27_45%,#b53a14_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,.42),0_2px_4px_rgba(0,0,0,.55)]">
-            <span className="absolute left-[7px] top-1/2 size-[4px] -translate-y-1/2 rounded-full bg-[#3a160a] shadow-[inset_0_1px_0_rgba(255,255,255,.2)]" />
-            <span className="absolute inset-x-[8px] top-[3px] h-[1.5px] rounded bg-white/25" />
-          </span>
-        </span>
-      </button>
+        className="absolute inset-0 z-10 cursor-pointer rounded-[0.55rem]"
+      />
     </div>
   );
 }
@@ -795,6 +987,7 @@ export default function CrtHome() {
   const zapAudioRef = useRef<HTMLAudioElement | null>(null);
   const flameAudioRef = useRef<HTMLAudioElement | null>(null);
   const leverAudioRef = useRef<HTMLAudioElement | null>(null);
+  const powerUpAudioRef = useRef<HTMLAudioElement | null>(null);
   const noteBurnTimerRef = useRef<number | null>(null);
   const clickAudioRef = useRef<HTMLAudioElement | null>(null);
   const breakAudiosRef = useRef<HTMLAudioElement[]>([]);
@@ -873,6 +1066,16 @@ export default function CrtHome() {
   const playLever = useCallback(() => {
     if (mutedRef.current) return;
     const audio = leverAudioRef.current;
+    if (!audio) return;
+    try {
+      audio.currentTime = 0;
+      void audio.play().catch(() => {});
+    } catch {}
+  }, []);
+
+  const playPowerUp = useCallback(() => {
+    if (mutedRef.current) return;
+    const audio = powerUpAudioRef.current;
     if (!audio) return;
     try {
       audio.currentTime = 0;
@@ -980,6 +1183,7 @@ export default function CrtHome() {
         clickAudioRef.current,
         flameAudioRef.current,
         leverAudioRef.current,
+        powerUpAudioRef.current,
         plugAudiosRef.current?.in ?? null,
         plugAudiosRef.current?.out ?? null,
       ];
@@ -1525,6 +1729,10 @@ export default function CrtHome() {
     lv.preload = "auto";
     lv.volume = 0.95;
     leverAudioRef.current = lv;
+    const pu = new Audio("/mock/sounds/power-up.wav");
+    pu.preload = "auto";
+    pu.volume = 0.72;
+    powerUpAudioRef.current = pu;
     breakAudiosRef.current = [1, 2, 3].map((n) => {
       const bk = new Audio(`/mock/sounds/break-${n}.wav`);
       bk.preload = "auto";
@@ -2040,7 +2248,7 @@ export default function CrtHome() {
           <div className="crt-note-dock absolute top-[48px] z-20 hidden xl:block">
             <div className="relative flex h-[156px] w-44 items-center justify-center">
               <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-                <LeverSwitch onPull={playLever} />
+                <LeverSwitch onThrow={playLever} onPowered={playPowerUp} />
               </div>
               {!noteGone ? (
                 <div className="relative z-10">
@@ -2382,7 +2590,7 @@ export default function CrtHome() {
           {/* one-button remote + compact sticky note on mobile */}
           <div className="flex shrink-0 items-center justify-center gap-5 sm:contents">
             <div className="relative flex shrink-0 items-center justify-center sm:hidden">
-              <LeverSwitch onPull={playLever} />
+              <LeverSwitch onThrow={playLever} onPowered={playPowerUp} />
               {!noteGone ? (
                 <div className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
                   <StickyNote color={accent} compact burning={noteBurning} />

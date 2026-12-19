@@ -543,7 +543,20 @@
     animation: none !important;
   }
 }
-@keyframes crt-lever-pull {
+.crt-lever-arm {
+  transform: rotate(-45deg);
+  transform-origin: 26px 54px;
+}
+.crt-lever-down .crt-lever-arm {
+  transform: rotate(45deg);
+}
+.crt-lever-anim-down .crt-lever-arm {
+  animation: crt-lever-drop 0.65s linear both;
+}
+.crt-lever-anim-up .crt-lever-arm {
+  animation: crt-lever-rise 0.65s linear both;
+}
+@keyframes crt-lever-drop {
   0% {
     transform: rotate(-45deg);
   }
@@ -566,8 +579,122 @@
     transform: rotate(45deg);
   }
 }
-.crt-lever-pulled {
-  animation: crt-lever-pull 0.65s linear forwards;
+@keyframes crt-lever-rise {
+  0% {
+    transform: rotate(45deg);
+  }
+  14% {
+    transform: rotate(42deg);
+  }
+  56% {
+    transform: rotate(-8deg);
+  }
+  70% {
+    transform: rotate(-48deg);
+  }
+  77% {
+    transform: rotate(-42deg);
+  }
+  88% {
+    transform: rotate(-47deg);
+  }
+  100% {
+    transform: rotate(-45deg);
+  }
+}
+.crt-plasma-frame {
+  stroke: #33475b;
+  transition: stroke 0.3s ease;
+}
+.crt-lever-powered .crt-plasma-frame {
+  stroke: #22d3ee;
+  stroke-opacity: 0.72;
+}
+.crt-plasma-halo {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.crt-lever-powered .crt-plasma-halo {
+  opacity: 1;
+}
+.crt-plasma-pip {
+  opacity: 0.18;
+  transition: opacity 0.25s ease;
+}
+.crt-lever-powered .crt-plasma-pip {
+  opacity: 1;
+}
+.crt-plasma-glow {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.crt-lever-powered .crt-plasma-glow {
+  opacity: 0.7;
+  animation: crt-plasma-pulse 1.7s ease-in-out 0.25s infinite alternate;
+}
+.crt-plasma-blade-on {
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.crt-lever-powered .crt-plasma-blade-on {
+  opacity: 1;
+  animation: crt-plasma-ignite 0.42s steps(1, end) both;
+}
+.crt-plasma-core {
+  opacity: 0.16;
+  transition: opacity 0.2s ease;
+}
+.crt-lever-powered .crt-plasma-core {
+  opacity: 1;
+}
+.crt-plasma-ring {
+  opacity: 0.14;
+  transition: opacity 0.3s ease;
+}
+.crt-lever-powered .crt-plasma-ring {
+  opacity: 1;
+}
+.crt-plasma-ring-glow {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.crt-lever-powered .crt-plasma-ring-glow {
+  opacity: 0.45;
+}
+.crt-plasma-dot {
+  opacity: 0.25;
+  transition: opacity 0.3s ease;
+}
+.crt-lever-powered .crt-plasma-dot {
+  opacity: 1;
+}
+@keyframes crt-plasma-ignite {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0.4;
+  }
+  46% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes crt-plasma-pulse {
+  0% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0.85;
+  }
 }
 .crt-root :where(button, a, [role="button"]):focus-visible {
   outline: 2px solid var(--color-cyan);
