@@ -2227,10 +2227,41 @@ export default function CrtHome() {
                   }`}
                 />
               </div>
-              <div
-                aria-hidden
-                className="hidden h-4 w-20 rounded-[2px] bg-[repeating-linear-gradient(0deg,var(--color-line)_0px,var(--color-line)_1px,transparent_1px,transparent_4px)] opacity-70 sm:block"
-              />
+              <div className="flex items-center gap-3">
+                <div
+                  aria-hidden
+                  className="hidden h-4 w-20 rounded-[2px] bg-[repeating-linear-gradient(0deg,var(--color-line)_0px,var(--color-line)_1px,transparent_1px,transparent_4px)] opacity-70 sm:block"
+                />
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    togglePower();
+                  }}
+                  aria-label={powered ? "turn tv off" : "turn tv on"}
+                  aria-pressed={powered}
+                  title={powered ? "turn tv off" : "turn tv on"}
+                  className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-full border border-[#3f3d38] bg-[linear-gradient(180deg,#34322f,#151413)] shadow-[inset_0_1px_2px_rgba(0,0,0,.75),0_1px_0_rgba(255,255,255,.14)] transition-colors hover:border-[#6b2b2b] active:translate-y-[1px] sm:size-7"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden
+                    className={`size-3.5 transition-colors sm:size-4 ${
+                      powered
+                        ? "text-[#ff6b5e] drop-shadow-[0_0_4px_rgba(255,107,94,.75)]"
+                        : "text-mute/50"
+                    }`}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M12 3v9" />
+                    <path d="M18.2 6.8a8.4 8.4 0 1 1-12.4 0" />
+                  </svg>
+                </button>
+              </div>
             </div>
 
             {broken ? (
