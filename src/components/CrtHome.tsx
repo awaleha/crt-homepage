@@ -44,6 +44,7 @@ function plugDims(sockW: number, sockH: number) {
 const IDLE_MS = 45000;
 const UPDATE_BLINK_MS = 5000;
 const UPDATE_MESSAGE_MS = 3600;
+const POWER_MUSIC_VOLUME = 0.08;
 const BREAKER_WINDOW_MS = 4000;
 const BREAKER_EVENTS = 5;
 const IDLE_WORDS = ["awale", "hassan", "him"];
@@ -1097,6 +1098,8 @@ export default function CrtHome() {
   const flameAudioRef = useRef<HTMLAudioElement | null>(null);
   const leverAudioRef = useRef<HTMLAudioElement | null>(null);
   const powerUpAudioRef = useRef<HTMLAudioElement | null>(null);
+  const arcAudioRef = useRef<HTMLAudioElement | null>(null);
+  const musicAudioRef = useRef<HTMLAudioElement | null>(null);
   const leverBusyRef = useRef(false);
   const leverDownRef = useRef(false);
   const leverPowerTimerRef = useRef<number | null>(null);
@@ -1253,6 +1256,16 @@ export default function CrtHome() {
     } catch {}
   }, []);
 
+  const playArc = useCallback(() => {
+    if (mutedRef.current) return;
+    const audio = arcAudioRef.current;
+    if (!audio) return;
+    try {
+      audio.currentTime = 0;
+      void audio.play().catch(() => {});
+    } catch {}
+  }, []);
+
   const playBreak = useCallback(() => {
     if (mutedRef.current) return;
     const list = breakAudiosRef.current;
@@ -1345,6 +1358,9 @@ export default function CrtHome() {
       window.localStorage.setItem("crt-muted", next ? "1" : "0");
     } catch {}
     if (next) {
+      try {
+        musicAudioRef.current?.pause();
+      } catch {}
       const all = [
         ...slapAudiosRef.current,
         ...breakAudiosRef.current,
@@ -1354,6 +1370,7 @@ export default function CrtHome() {
         flameAudioRef.current,
         leverAudioRef.current,
         powerUpAudioRef.current,
+        arcAudioRef.current,
         plugAudiosRef.current?.in ?? null,
         plugAudiosRef.current?.out ?? null,
       ];
@@ -1575,22 +1592,26 @@ export default function CrtHome() {
     ],
   );
 
-  const triggerButtonLightning = useCallback((el: HTMLElement | null) => {
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const x = r.left + r.width / 2;
-    const y = r.top + r.height / 2;
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    idRef.current += 1;
-    const id = idRef.current;
-    setButtonArc({ id, paths: buildSparkPaths(x, y, w, h), x, y, w, h });
-    if (buttonArcTimerRef.current !== null) window.clearTimeout(buttonArcTimerRef.current);
-    buttonArcTimerRef.current = window.setTimeout(() => {
-      buttonArcTimerRef.current = null;
-      setButtonArc((cur) => (cur && cur.id === id ? null : cur));
-    }, 700);
-  }, []);
+  const triggerButtonLightning = useCallback(
+    (el: HTMLElement | null) => {
+      if (!el) return;
+      playArc();
+      const r = el.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      idRef.current += 1;
+      const id = idRef.current;
+      setButtonArc({ id, paths: buildSparkPaths(x, y, w, h), x, y, w, h });
+      if (buttonArcTimerRef.current !== null) window.clearTimeout(buttonArcTimerRef.current);
+      buttonArcTimerRef.current = window.setTimeout(() => {
+        buttonArcTimerRef.current = null;
+        setButtonArc((cur) => (cur && cur.id === id ? null : cur));
+      }, 700);
+    },
+    [playArc],
+  );
 
   const toggleStripPower = (button?: HTMLElement | null) => {
     if (powerMode) triggerButtonLightning(button ?? null);
@@ -2128,6 +2149,15 @@ export default function CrtHome() {
     pu.preload = "auto";
     pu.volume = 0.25;
     powerUpAudioRef.current = pu;
+    const arc = new Audio("/mock/sounds/arc-8bit.wav");
+    arc.preload = "auto";
+    arc.volume = 0.65;
+    arcAudioRef.current = arc;
+    const music = new Audio("/mock/sounds/power-mode.mp3");
+    music.preload = "auto";
+    music.loop = true;
+    music.volume = 0;
+    musicAudioRef.current = music;
     breakAudiosRef.current = [1, 2, 3].map((n) => {
       const bk = new Audio(`/mock/sounds/break-${n}.wav`);
       bk.preload = "auto";
@@ -2142,6 +2172,40 @@ export default function CrtHome() {
     pout.volume = 0.75;
     plugAudiosRef.current = { in: pin, out: pout };
   }, []);
+
+  // loop a very quiet track while power mode is active
+  useEffect(() => {
+    const music = musicAudioRef.current;
+    if (!music) return;
+    if (!powerMode || muted) {
+      try {
+        music.pause();
+        music.currentTime = 0;
+        music.volume = 0;
+      } catch {}
+      return;
+    }
+    music.volume = 0;
+    try {
+      music.currentTime = 0;
+    } catch {}
+    void music.play().catch(() => {});
+    let step = 0;
+    const steps = 20;
+    const fade = window.setInterval(() => {
+      step += 1;
+      music.volume = Math.min(POWER_MUSIC_VOLUME, POWER_MUSIC_VOLUME * (step / steps));
+      if (step >= steps) window.clearInterval(fade);
+    }, 60);
+    return () => {
+      window.clearInterval(fade);
+      try {
+        music.pause();
+        music.currentTime = 0;
+        music.volume = 0;
+      } catch {}
+    };
+  }, [powerMode, muted]);
 
   // route the two wires: out the tv's east face, north to outlet height, east into a plug on "work"
   useEffect(() => {
