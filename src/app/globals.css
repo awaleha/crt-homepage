@@ -267,16 +267,16 @@
     transform: translateY(calc(-100% - 22cqw));
   }
 }
-@keyframes crt-saver-scroll {
+@keyframes crt-saver-scroll-x {
   from {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translateY(-50%);
+    transform: translate3d(-50%, 0, 0);
   }
 }
-.crt-saver-scroll {
-  animation: crt-saver-scroll 16s linear infinite;
+.crt-saver-scroll-x {
+  animation: crt-saver-scroll-x 26s linear infinite;
   will-change: transform;
 }
 @keyframes mock-smoke {

@@ -8,6 +8,7 @@ import {
   useState,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
+  type RefObject,
 } from "react";
 import { setCrtFavicon } from "@/lib/favicon";
 import { storiesFromTicker, type StoryItem, type StoryView } from "@/lib/status";
@@ -41,6 +42,56 @@ function plugDims(sockW: number, sockH: number) {
   };
 }
 const IDLE_MS = 45000;
+const SAVER_SEEN_KEY = "crt-saver-seen";
+const SAVER_KEYS = ["stygai", "oldtown", "logo"] as const;
+type SaverKey = (typeof SAVER_KEYS)[number];
+const SAVER_IMAGES: Record<Exclude<SaverKey, "logo">, { src: string; copies: number }> = {
+  // tall-ish images need more copies so one half of the loop still spans the 4:3 tube
+  stygai: { src: "/images/gallery/stygai-tower.jpg", copies: 4 },
+  oldtown: { src: "/images/gallery/oldtown.jpg", copies: 6 },
+};
+const IDLE_WORDS = ["awale", "hassan", "him"];
+const LOGO_COLORS = [
+  "var(--color-cyan)",
+  "var(--color-green)",
+  "var(--color-amber)",
+  "var(--color-violet)",
+  "var(--color-warn)",
+];
+
+// unseen savers first; once all three have been shown, start a fresh cycle and
+// avoid repeating the one that just played
+function pickSaver(): SaverKey {
+  let seen: SaverKey[] = [];
+  try {
+    const raw = window.localStorage.getItem(SAVER_SEEN_KEY);
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        seen = parsed.filter((k): k is SaverKey =>
+          (SAVER_KEYS as readonly unknown[]).includes(k),
+        );
+      }
+    }
+  } catch {
+    seen = [];
+  }
+  const last = seen.length > 0 ? seen[seen.length - 1] : null;
+  let unseen = SAVER_KEYS.filter((k) => !seen.includes(k));
+  if (unseen.length === 0) {
+    seen = [];
+    unseen = SAVER_KEYS.filter((k) => k !== last);
+  }
+  const pick = unseen[Math.floor(Math.random() * unseen.length)];
+  seen.push(pick);
+  try {
+    window.localStorage.setItem(SAVER_SEEN_KEY, JSON.stringify(seen));
+  } catch {
+    // storage unavailable; the pick still works for this activation
+  }
+  return pick;
+}
+
 const UPDATE_BLINK_MS = 5000;
 const UPDATE_MESSAGE_MS = 3600;
 const POWER_MUSIC_VOLUME = 0.08;
@@ -923,6 +974,98 @@ function LeverSwitch({
   );
 }
 
+function IdleLogo({
+  hostRef,
+  accent,
+}: { hostRef: RefObject<HTMLDivElement | null>; accent: string }) {
+  const logoRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const logo = logoRef.current;
+    const host = hostRef.current;
+    if (!logo || !host) return;
+    let colorIdx = Math.max(0, LOGO_COLORS.indexOf(accent));
+    logo.style.color = LOGO_COLORS[colorIdx] ?? LOGO_COLORS[0];
+    let wordIdx = 0;
+    logo.textContent = IDLE_WORDS[wordIdx];
+    let maxX = Math.max(0, host.clientWidth - logo.offsetWidth);
+    let maxY = Math.max(0, host.clientHeight - logo.offsetHeight);
+    let x = maxX / 2;
+    let y = maxY / 2;
+    const speed = 110;
+    const ratio = 0.76;
+    let vx = (Math.random() < 0.5 ? -1 : 1) * speed * ratio;
+    let vy = (Math.random() < 0.5 ? -1 : 1) * speed * Math.sqrt(1 - ratio * ratio);
+    logo.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+
+    const ro = new ResizeObserver(() => {
+      maxX = Math.max(0, host.clientWidth - logo.offsetWidth);
+      maxY = Math.max(0, host.clientHeight - logo.offsetHeight);
+    });
+    ro.observe(host);
+
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+      last = now;
+      x += vx * dt;
+      y += vy * dt;
+      let hitX = false;
+      let hitY = false;
+      if (x <= 0) {
+        x = 0;
+        vx = Math.abs(vx);
+        hitX = true;
+      } else if (x >= maxX) {
+        x = maxX;
+        vx = -Math.abs(vx);
+        hitX = true;
+      }
+      if (y <= 0) {
+        y = 0;
+        vy = Math.abs(vy);
+        hitY = true;
+      } else if (y >= maxY) {
+        y = maxY;
+        vy = -Math.abs(vy);
+        hitY = true;
+      }
+      if (hitX || hitY) {
+        wordIdx = (wordIdx + 1) % IDLE_WORDS.length;
+        logo.textContent = IDLE_WORDS[wordIdx];
+        maxX = Math.max(0, host.clientWidth - logo.offsetWidth);
+        maxY = Math.max(0, host.clientHeight - logo.offsetHeight);
+        x = Math.min(Math.max(x, 0), maxX);
+        y = Math.min(Math.max(y, 0), maxY);
+      }
+      if (hitX && hitY) {
+        colorIdx = (colorIdx + 1) % LOGO_COLORS.length;
+        logo.style.color = LOGO_COLORS[colorIdx];
+      }
+      logo.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [hostRef, accent]);
+
+  return (
+    <div
+      ref={logoRef}
+      data-crt-saver="logo"
+      aria-hidden
+      className="pointer-events-none absolute left-0 top-0 z-[18] select-none whitespace-nowrap font-display text-[1.05rem] font-bold tracking-tight opacity-90 sm:text-2xl"
+      style={{ textShadow: "0 0 16px currentColor", willChange: "transform" }}
+    >
+      awale
+    </div>
+  );
+}
+
 export default function CrtHome() {
   const [channelIndex, setChannelIndex] = useState(0);
   const [channelEpoch, setChannelEpoch] = useState(0);
@@ -948,7 +1091,7 @@ export default function CrtHome() {
   const [tripped, setTripped] = useState(false);
   const [flash, setFlash] = useState(0);
   const [surge, setSurge] = useState(0);
-  const [screensaver, setScreensaver] = useState(false);
+  const [screensaver, setScreensaver] = useState<SaverKey | null>(null);
   const [noteBurning, setNoteBurning] = useState(false);
   const [noteGone, setNoteGone] = useState(false);
   const [collapse, setCollapse] = useState(false);
@@ -1352,7 +1495,7 @@ export default function CrtHome() {
     if (audioCutRef.current) return;
     audioCutRef.current = true;
     setExploded(true);
-    setScreensaver(false);
+    setScreensaver(null);
     setTransition(null);
     setSlide(null);
     setOsd(null);
@@ -1945,7 +2088,7 @@ export default function CrtHome() {
     setTvOn(true);
     setStripOn(true);
     setTripped(false);
-    setScreensaver(false);
+    setScreensaver(null);
     breakerEventsRef.current = [];
     setPlugOutlet(lastOutletRef.current);
     setPlugFree(null);
@@ -2324,17 +2467,17 @@ export default function CrtHome() {
     return () => window.clearTimeout(id);
   }, [on, broken, reducedMotion]);
 
-  // idle screensaver: scrolling stygai image after a quiet minute, any input wakes the tv
+  // idle screensaver: picks one of three savers after a quiet minute, any input wakes the tv
   useEffect(() => {
     if (!on || broken || reducedMotion || inVideoChannel) {
-      setScreensaver(false);
+      setScreensaver(null);
       return;
     }
     let timer: number | null = null;
     const arm = () => {
-      setScreensaver(false);
+      setScreensaver(null);
       if (timer !== null) window.clearTimeout(timer);
-      timer = window.setTimeout(() => setScreensaver(true), IDLE_MS);
+      timer = window.setTimeout(() => setScreensaver(pickSaver()), IDLE_MS);
     };
     arm();
     const events: Array<keyof WindowEventMap> = [
@@ -3097,25 +3240,33 @@ export default function CrtHome() {
               </div>
 
               {screensaver && on && !broken && !transition ? (
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute inset-0 z-[17] overflow-hidden bg-[#05080c]"
-                >
-                  <div className="crt-saver-scroll absolute inset-x-0 top-0 flex flex-col">
-                    <img
-                      src="/images/gallery/stygai-tower.jpg"
-                      alt=""
-                      draggable={false}
-                      className="block w-full shrink-0 select-none"
+                screensaver === "logo" ? (
+                  <>
+                    <div
+                      aria-hidden
+                      className="pointer-events-none absolute inset-0 z-[17] bg-[#05080c]/90"
                     />
-                    <img
-                      src="/images/gallery/stygai-tower.jpg"
-                      alt=""
-                      draggable={false}
-                      className="block w-full shrink-0 select-none"
-                    />
+                    <IdleLogo hostRef={screenRef} accent={accent} />
+                  </>
+                ) : (
+                  <div
+                    aria-hidden
+                    data-crt-saver={screensaver}
+                    className="pointer-events-none absolute inset-0 z-[17] overflow-hidden bg-[#05080c]"
+                  >
+                    <div className="crt-saver-scroll-x absolute inset-y-0 left-0 flex w-max">
+                      {Array.from({ length: SAVER_IMAGES[screensaver].copies }).map((_, i) => (
+                        <img
+                          key={i}
+                          src={SAVER_IMAGES[screensaver].src}
+                          alt=""
+                          draggable={false}
+                          className="block h-full w-auto max-w-none shrink-0 select-none"
+                        />
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )
               ) : null}
 
               {broken ? <BrokenInternals broken={broken} /> : null}
