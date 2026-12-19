@@ -1871,7 +1871,7 @@ export default function CrtHome() {
           viewBox={`0 0 ${wires.w} ${wires.h}`}
           preserveAspectRatio="none"
           fill="none"
-          className="pointer-events-none fixed inset-0 z-0 h-full w-full"
+          className="pointer-events-none fixed inset-0 z-[15] h-full w-full"
         >
           <path
             d={wires.wire}
