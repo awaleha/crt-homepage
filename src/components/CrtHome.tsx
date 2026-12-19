@@ -688,6 +688,9 @@ function StickyNote({
 const PLASMA_T_PATH =
   "M30 51.2 Q30 50 31.2 50 H67 V45 Q67 43 69 43 H76 Q78 43 78 45 V63 Q78 65 76 65 H69 Q67 65 67 63 V58 H31.2 Q30 58 30 56.8 Z";
 
+const LEVER_THROW_MS = 650;
+const LEVER_POWER_AT_MS = 360;
+
 function LeverSwitch({
   onThrow,
   onPowered,
@@ -699,11 +702,13 @@ function LeverSwitch({
   const [powered, setPowered] = useState(false);
   const [anim, setAnim] = useState<"crt-lever-anim-down" | "crt-lever-anim-up" | null>(null);
   const busyRef = useRef(false);
-  const timerRef = useRef<number | null>(null);
+  const powerTimerRef = useRef<number | null>(null);
+  const finishTimerRef = useRef<number | null>(null);
 
   useEffect(
     () => () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      if (powerTimerRef.current !== null) window.clearTimeout(powerTimerRef.current);
+      if (finishTimerRef.current !== null) window.clearTimeout(finishTimerRef.current);
     },
     [],
   );
@@ -910,15 +915,18 @@ function LeverSwitch({
           if (!next) setPowered(false);
           setAnim(next ? "crt-lever-anim-down" : "crt-lever-anim-up");
           onThrow();
-          timerRef.current = window.setTimeout(() => {
-            timerRef.current = null;
-            setAnim(null);
-            busyRef.current = false;
-            if (next) {
+          if (next) {
+            powerTimerRef.current = window.setTimeout(() => {
+              powerTimerRef.current = null;
               setPowered(true);
               onPowered();
-            }
-          }, 650);
+            }, LEVER_POWER_AT_MS);
+          }
+          finishTimerRef.current = window.setTimeout(() => {
+            finishTimerRef.current = null;
+            setAnim(null);
+            busyRef.current = false;
+          }, LEVER_THROW_MS);
         }}
         className="absolute inset-0 z-10 cursor-pointer rounded-[0.55rem]"
       />
@@ -2131,55 +2139,13 @@ export default function CrtHome() {
                         "repeating-linear-gradient(-45deg, rgba(0,0,0,.9) 0 3px, transparent 3px 7px) top / 100% 22% no-repeat, repeating-linear-gradient(-45deg, rgba(0,0,0,.9) 0 3px, transparent 3px 7px) bottom / 100% 22% no-repeat, #facc15",
                     }}
                   >
-                    <svg
-                      viewBox="0 0 48 48"
+                    <img
+                      src="/mock/men-at-work.png"
+                      alt=""
                       aria-hidden
-                      focusable="false"
-                      className="size-6 shrink-0 text-black sm:size-9"
-                      fill="currentColor"
-                    >
-                      {/* dirt mound */}
-                      <path d="M4 43.5 Q11 36 18.5 41 Q24.5 35 31 41 L35.5 43.5 Z" />
-                      {/* shovel */}
-                      <path
-                        d="M36.5 9 L19 35"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                      />
-                      <path
-                        d="M33.8 8.4 L38.8 11.4"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                      />
-                      <path d="M18.3 33.8 L22.8 36 L17.4 42.2 L11.2 39.8 Z" />
-                      {/* worker: hard hat, torso, arms, legs */}
-                      <circle cx="20.5" cy="11.5" r="4.3" />
-                      <path
-                        d="M14.8 10.4 H26.2"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                      />
-                      <path
-                        d="M20.2 16.5 L25 27 M25 27 L18.3 39.8 M25 27 L32.6 39.8 M16 40.6 H21 M31 40.6 H36"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="3.4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      <path
-                        d="M21 18.2 L29.6 19.6 M23 21 L26.4 25.2"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.9"
-                        strokeLinecap="round"
-                      />
-                    </svg>
+                      draggable={false}
+                      className="size-6 shrink-0 select-none object-contain sm:size-9"
+                    />
                   </span>
                 ) : null}
               </button>
