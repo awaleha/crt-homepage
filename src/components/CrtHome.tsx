@@ -16,6 +16,7 @@ const NOISE_BG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
 const CLIP_COUNT = 3;
 const CLIP_MS = 150;
+const COLLAPSE_MS = 520;
 const SLIDE_MS = 340;
 const SNAP_RADIUS = 72;
 const IDLE_MS = 45000;
@@ -675,6 +676,7 @@ export default function CrtHome() {
   const [tripped, setTripped] = useState(false);
   const [flash, setFlash] = useState(0);
   const [screensaver, setScreensaver] = useState(false);
+  const [collapse, setCollapse] = useState(false);
   const [wires, setWires] = useState<WirePaths | null>(null);
   const clipRef = useRef(0);
   const idRef = useRef(0);
@@ -703,6 +705,7 @@ export default function CrtHome() {
   const freeHitsRef = useRef(10);
   const swingRef = useRef({ angle: 0, vel: 0.9 });
   const breakerEventsRef = useRef<number[]>([]);
+  const prevOnRef = useRef(false);
   const resetBtnRef = useRef<HTMLButtonElement>(null);
   const slapAudiosRef = useRef<HTMLAudioElement[]>([]);
   const staticAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -730,6 +733,7 @@ export default function CrtHome() {
   const plugged = plugOutlet !== null;
   const energized = plugged && !tripped;
   const on = powered && energized;
+  const lit = (on && !broken) || collapse;
   const vHoldActive = vHold && on && !broken && !reducedMotion;
   const osdLabel =
     source === "home" && story
@@ -1455,6 +1459,23 @@ export default function CrtHome() {
     if (reducedMotion) setVHold(false);
   }, [reducedMotion]);
 
+  // cutting power collapses the picture to a line and a dot before the tube goes dark
+  useEffect(() => {
+    const prev = prevOnRef.current;
+    prevOnRef.current = on;
+    if (on) {
+      setCollapse(false);
+      return;
+    }
+    if (!prev || broken || reducedMotion) {
+      setCollapse(false);
+      return;
+    }
+    setCollapse(true);
+    const id = window.setTimeout(() => setCollapse(false), COLLAPSE_MS);
+    return () => window.clearTimeout(id);
+  }, [on, broken, reducedMotion]);
+
   // idle screensaver: bouncing logo after a quiet minute, any input wakes the tv
   useEffect(() => {
     if (!on || broken || reducedMotion) {
@@ -1954,8 +1975,12 @@ export default function CrtHome() {
               title="slap it"
               className="relative aspect-[4/3] cursor-pointer overflow-hidden rounded-[1.5rem] border-[5px] border-[#04070a] bg-[radial-gradient(120%_120%_at_50%_38%,#0d141c_0%,#070b10_68%,#030508_100%)] shadow-[inset_0_0_60px_18px_rgba(0,0,0,.75)] [container-type:inline-size] animate-[mock-crt-on_.7s_ease-out_both] sm:rounded-[1.9rem] sm:border-[7px]"
             >
-              <div className={`absolute inset-0 ${vHoldActive ? "crt-vhold" : ""}`}>
-                {photo && on && !broken ? (
+              <div
+                className={`absolute inset-0 ${
+                  collapse ? "crt-collapse" : vHoldActive ? "crt-vhold" : ""
+                }`}
+              >
+                {photo && lit ? (
                   <>
                     <img
                       src={photo.src}
@@ -1971,7 +1996,7 @@ export default function CrtHome() {
                   key={`${source}-${channel}-${channelEpoch}`}
                   className={`absolute inset-0 z-10 flex flex-col p-[5.5%] ${
                     source === "gallery" ? "text-white" : "text-ink"
-                  } ${on && !broken ? "" : "hidden"}`}
+                  } ${lit ? "" : "hidden"}`}
                   style={
                     source === "gallery"
                       ? { background: "transparent" }
@@ -2125,7 +2150,7 @@ export default function CrtHome() {
               <div
                 aria-hidden
                 className={`pointer-events-none absolute inset-0 z-20 bg-black transition-opacity duration-300 ${
-                  on && !broken ? "opacity-0" : "opacity-100"
+                  lit ? "opacity-0" : "opacity-100"
                 }`}
               />
 
