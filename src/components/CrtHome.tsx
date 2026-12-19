@@ -1590,7 +1590,7 @@ export default function CrtHome() {
         : !tvOn
           ? "tv off."
           : broken
-            ? "tv broken. the power button resets it after 20 seconds."
+            ? "tv broken. the channel button resets it after 20 seconds."
             : source === "home" && story && item
               ? `home, channel ${channel + 1} of ${totalChannels}, ${story.label}: ${item.label} ${item.value}${item.unit ?? ""}. ${item.note ?? story.sentence ?? ""}`
               : source === "work" && project
@@ -2152,62 +2152,30 @@ export default function CrtHome() {
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (resetReady) resetTV();
-                    else toggleTvPower();
+                    toggleTvPower();
                   }}
-                  aria-label={
-                    resetReady
-                      ? "reset tv"
-                      : broken
-                        ? "tv broken"
-                        : tvOn
-                          ? "turn tv off"
-                          : "turn tv on"
-                  }
-                  aria-pressed={broken ? undefined : tvOn}
-                  title={
-                    resetReady
-                      ? "reset tv"
-                      : broken
-                        ? "tv broken"
-                        : tvOn
-                          ? "turn tv off"
-                          : "turn tv on"
-                  }
-                  className={`grid size-6 shrink-0 place-items-center rounded-full border transition-colors active:translate-y-[1px] sm:size-7 ${
-                    resetReady
-                      ? "cursor-pointer border-[#7f1d1d] bg-[radial-gradient(circle_at_35%_28%,#ff6b5e_0%,#e02424_55%,#991b1b_100%)] text-white shadow-[0_3px_0_#450a0a,0_0_14px_rgba(248,113,113,.65),inset_0_1px_0_rgba(255,255,255,.35)] hover:brightness-110"
-                      : `${broken ? "cursor-default" : "cursor-pointer"} border-[#3f3d38] bg-[linear-gradient(180deg,#34322f,#151413)] shadow-[inset_0_1px_2px_rgba(0,0,0,.75),0_1px_0_rgba(255,255,255,.14)] hover:border-[#6b2b2b]`
-                  }`}
+                  aria-label={tvOn ? "turn tv off" : "turn tv on"}
+                  aria-pressed={tvOn}
+                  title={tvOn ? "turn tv off" : "turn tv on"}
+                  className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-full border border-[#3f3d38] bg-[linear-gradient(180deg,#34322f,#151413)] shadow-[inset_0_1px_2px_rgba(0,0,0,.75),0_1px_0_rgba(255,255,255,.14)] transition-colors hover:border-[#6b2b2b] active:translate-y-[1px] sm:size-7"
                 >
-                  {resetReady ? (
-                    <svg
-                      viewBox="0 0 24 24"
-                      aria-hidden
-                      className="size-3.5 sm:size-4"
-                      fill="currentColor"
-                    >
-                      <path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.1A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
-                    </svg>
-                  ) : (
-                    <svg
-                      viewBox="0 0 24 24"
-                      aria-hidden
-                      className={`size-3.5 transition-colors sm:size-4 ${
-                        on && !broken
-                          ? "text-[#ff6b5e] drop-shadow-[0_0_4px_rgba(255,107,94,.75)]"
-                          : "text-mute/50"
-                      }`}
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.6"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M12 3v9" />
-                      <path d="M18.2 6.8a8.4 8.4 0 1 1-12.4 0" />
-                    </svg>
-                  )}
+                  <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden
+                    className={`size-3.5 transition-colors sm:size-4 ${
+                      on && !broken
+                        ? "text-[#ff6b5e] drop-shadow-[0_0_4px_rgba(255,107,94,.75)]"
+                        : "text-mute/50"
+                    }`}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M12 3v9" />
+                    <path d="M18.2 6.8a8.4 8.4 0 1 1-12.4 0" />
+                  </svg>
                 </button>
               </div>
             </div>
@@ -2248,17 +2216,37 @@ export default function CrtHome() {
             <div className="flex shrink-0 items-center justify-center rounded-[1.5rem] border border-line bg-[linear-gradient(180deg,#1a212b,#0b1016)] p-3 shadow-[0_20px_40px_-18px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)]">
               <button
                 type="button"
-                onClick={() => changeChannel(1)}
-                disabled={transition !== null || !on || broken !== null}
-                aria-label="next channel"
-                aria-keyshortcuts="Space ArrowDown"
-                title="next channel (space)"
-                className="size-[3.92rem] rounded-full border border-black/20 transition-[filter,transform] duration-150 hover:brightness-110 active:translate-y-[2px] disabled:cursor-default disabled:opacity-40 disabled:hover:brightness-100"
-                style={{
-                  background: `radial-gradient(circle at 35% 28%, color-mix(in srgb, ${nextColor} 82%, white) 0%, ${nextColor} 55%, color-mix(in srgb, ${nextColor} 80%, black) 100%)`,
-                  boxShadow: `inset 0 2px 0 rgba(255,255,255,.25), 0 4px 0 #04070a, 0 0 26px color-mix(in srgb, ${nextColor} 65%, transparent)`,
-                }}
-              />
+                onClick={() => (resetReady ? resetTV() : changeChannel(1))}
+                disabled={!resetReady && (transition !== null || !on || broken !== null)}
+                aria-label={resetReady ? "reset tv" : "next channel"}
+                aria-keyshortcuts={resetReady ? undefined : "Space ArrowDown"}
+                title={resetReady ? "reset tv" : "next channel (space)"}
+                className="flex size-[3.92rem] items-center justify-center rounded-full border border-black/20 transition-[filter,transform] duration-150 hover:brightness-110 active:translate-y-[2px] disabled:cursor-default disabled:opacity-40 disabled:hover:brightness-100"
+                style={
+                  resetReady
+                    ? {
+                        background:
+                          "radial-gradient(circle at 35% 28%, #ff6b5e 0%, #e02424 55%, #991b1b 100%)",
+                        boxShadow:
+                          "inset 0 2px 0 rgba(255,255,255,.35), 0 4px 0 #450a0a, 0 0 26px rgba(248,113,113,.65)",
+                      }
+                    : {
+                        background: `radial-gradient(circle at 35% 28%, color-mix(in srgb, ${nextColor} 82%, white) 0%, ${nextColor} 55%, color-mix(in srgb, ${nextColor} 80%, black) 100%)`,
+                        boxShadow: `inset 0 2px 0 rgba(255,255,255,.25), 0 4px 0 #04070a, 0 0 26px color-mix(in srgb, ${nextColor} 65%, transparent)`,
+                      }
+                }
+              >
+                {resetReady ? (
+                  <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden
+                    className="size-7 text-white sm:size-8"
+                    fill="currentColor"
+                  >
+                    <path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.1A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+                  </svg>
+                ) : null}
+              </button>
             </div>
           </div>
         </div>
