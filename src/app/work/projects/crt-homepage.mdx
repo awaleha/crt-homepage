@@ -123,8 +123,8 @@ glass. a silent failure would have read as a bug.
 ## sound, glass, and motion
 
 the tv has a small library of generated sound effects: slap smacks, static, the power
-switch click, plug in and plug out thunks, an electric zap, paper rustles, a flame
-whoosh, mechanical key clicks, and a glass break. they are plain audio
+switch click, plug in and plug out thunks, an electric zap, a flame whoosh, mechanical
+key clicks, and a glass break. they are plain audio
 elements preloaded once, and every play path checks a mute flag first. mute lives in
 local storage, along with the last outlet, though the homepage always starts unplugged
 on home.
@@ -138,10 +138,10 @@ rotation away from wherever the screen was hit, then back. both respect
 `prefers-reduced-motion`; the channel changes immediately and no shove runs.
 
 the rest is css and svg: scanlines, vignette, noise, a radial ambient glow tinted to
-the current channel, a sticky note that changes colour with the channel (tap it for a
-paper rustle; five taps drop it to the bottom where it can be dragged; drop the plug on
-it and it burns from the bottom up), hiding a small four-button playstation-style keypad
-whose keys clack like a mechanical keyboard; a canvas favicon whose little screen matches the
+the current channel, a sticky note that changes colour with the channel and hides a
+small four-button playstation-style keypad beneath it (drop the plug on the note and it
+burns from the bottom up, revealing the keypad; its keys clack like a mechanical
+keyboard); a canvas favicon whose little screen matches the
 current channel, and the cable routed as one stroked path measured with a
 `ResizeObserver`. a few smaller rituals sit
 in the same component: cutting power collapses the picture to a bright line and a dot
@@ -180,7 +180,7 @@ sample data in the code, not presented as live telemetry.
 - **audio is opt out, not forced.** sounds are short, preloaded, and muted globally from
   one corner button that remembers the choice.
 - **motion is optional.** glitch clips, slap shove, tape vibration, the breaker arc, the
-  power-off collapse, the note drop and burn, the idle logo, and plug swing all have a
+  power-off collapse, the note burn, the idle logo, and plug swing all have a
   reduced-motion path.
 - **no component library.** the whole thing is native elements, a few small
   components, and tokens in `globals.css`.
