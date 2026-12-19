@@ -31,6 +31,9 @@ function plugDims(sockW: number, sockH: number) {
   };
 }
 const IDLE_MS = 45000;
+const SNAPSHOT_POLL_MS = 30000;
+const UPDATE_BLINK_MS = 10000;
+const UPDATE_MESSAGE_MS = 3600;
 const BREAKER_WINDOW_MS = 4000;
 const BREAKER_EVENTS = 5;
 const IDLE_WORDS = ["awale", "hassan", "him"];
@@ -760,6 +763,7 @@ export default function CrtHome() {
   const [noteBurning, setNoteBurning] = useState(false);
   const [noteGone, setNoteGone] = useState(false);
   const [collapse, setCollapse] = useState(false);
+  const [updateNotice, setUpdateNotice] = useState<"blink" | "message" | null>(null);
   const [wires, setWires] = useState<WirePaths | null>(null);
   const clipRef = useRef(0);
   const idRef = useRef(0);
@@ -1423,6 +1427,51 @@ export default function CrtHome() {
   useEffect(() => {
     setCrtFavicon(on && !broken ? accent : null);
   }, [on, broken, accent]);
+
+  // watch the baked status snapshot; a fresher one means an update is on the way
+  useEffect(() => {
+    let cancelled = false;
+    let baseline: string | null = null;
+    let phaseTimer: number | null = null;
+    const check = async () => {
+      try {
+        const res = await fetch("/status.json", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { generatedAt?: unknown };
+        const stamp = typeof data.generatedAt === "string" ? data.generatedAt : null;
+        if (!stamp) return;
+        if (baseline === null) {
+          baseline = stamp;
+          return;
+        }
+        if (stamp === baseline || cancelled) return;
+        baseline = stamp;
+        if (phaseTimer !== null) window.clearTimeout(phaseTimer);
+        setUpdateNotice("blink");
+        phaseTimer = window.setTimeout(() => {
+          if (cancelled) return;
+          setUpdateNotice("message");
+          phaseTimer = window.setTimeout(() => {
+            if (!cancelled) setUpdateNotice(null);
+          }, UPDATE_MESSAGE_MS);
+        }, UPDATE_BLINK_MS);
+      } catch {}
+    };
+    void check();
+    const poll = window.setInterval(check, SNAPSHOT_POLL_MS);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void check();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      cancelled = true;
+      window.clearInterval(poll);
+      if (phaseTimer !== null) window.clearTimeout(phaseTimer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, []);
 
   // restore mute, watch reduced-motion preference
   useEffect(() => {
@@ -2198,11 +2247,6 @@ export default function CrtHome() {
                 aria-hidden
                 className="pointer-events-none absolute -left-10 -top-1/3 z-20 h-[55%] w-[65%] -rotate-12 rounded-full bg-white/[0.09] blur-2xl"
               />
-              <div
-                aria-hidden
-                className="crt-scanbar pointer-events-none absolute inset-x-0 z-20"
-              />
-              <div aria-hidden className="crt-flicker pointer-events-none absolute inset-0 z-20" />
 
               {/* 0.15s glitch clip, then the ending channel appears */}
               {transition && !reducedMotion ? (
@@ -2252,13 +2296,27 @@ export default function CrtHome() {
               onClick={(e) => e.stopPropagation()}
               className="flex cursor-default items-center justify-between gap-3 px-2 pb-0.5 pt-3 sm:px-3 sm:pt-4"
             >
-              <div className="flex items-center gap-2.5">
+              <div className="relative flex items-center gap-2.5">
                 <span
                   aria-hidden
                   className={`size-1.5 rounded-full ${
-                    on && !broken ? "bg-cyan shadow-[0_0_8px_var(--color-cyan)]" : "bg-line"
+                    updateNotice === "blink"
+                      ? reducedMotion
+                        ? "bg-green shadow-[0_0_9px_var(--color-green)]"
+                        : "crt-light-blink"
+                      : on && !broken
+                        ? "bg-cyan shadow-[0_0_8px_var(--color-cyan)]"
+                        : "bg-line"
                   }`}
                 />
+                {updateNotice === "message" ? (
+                  <span
+                    role="status"
+                    className="crt-update-message pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-50 whitespace-nowrap font-mono text-[0.62rem] font-bold lowercase tracking-[0.06em] text-green"
+                  >
+                    update!
+                  </span>
+                ) : null}
               </div>
               <div className="flex items-center gap-3">
                 <div
