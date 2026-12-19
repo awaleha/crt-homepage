@@ -227,20 +227,6 @@
     transform: none;
   }
 }
-@keyframes mock-crt-on {
-  0% {
-    transform: scaleY(0.004);
-    filter: brightness(6);
-  }
-  35% {
-    transform: scaleY(0.004);
-    filter: brightness(6);
-  }
-  100% {
-    transform: scale(1);
-    filter: brightness(1);
-  }
-}
 @keyframes mock-slide-in-right {
   from {
     transform: translateX(110%);
