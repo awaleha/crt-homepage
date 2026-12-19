@@ -29,6 +29,7 @@ export type StatusState =
   | { kind: "offline" };
 
 export type StoryItem = {
+  key: string;
   label: string;
   value: string;
   unit?: string;
@@ -75,6 +76,7 @@ export function storiesFromTicker(ticker: TickerStory[] | undefined): StoryView[
   if (!ticker) return [];
   return ticker.map((story, index) => {
     const items: StoryItem[] = story.items.map((item) => ({
+      key: item.key,
       label: item.label,
       value: item.value,
       unit: item.unit,
@@ -86,7 +88,7 @@ export function storiesFromTicker(ticker: TickerStory[] | undefined): StoryView[
       key: story.key,
       label: story.label,
       color: STORY_COLORS[story.key] ?? FALLBACK_COLORS[index % FALLBACK_COLORS.length],
-      sentence: `${story.label}: ${summary}.`,
+      sentence: `${summary}.`,
       items,
     };
   });

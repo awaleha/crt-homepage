@@ -13,6 +13,7 @@ import {
 import { setCrtFavicon } from "@/lib/favicon";
 import { storiesFromTicker, type StoryItem, type StoryView } from "@/lib/status";
 import { BootstrapPanel, OfflinePanel, useSystemStatus } from "@/components/status";
+import { PongGame } from "@/components/PongGame";
 import {
   about,
   friends,
@@ -42,6 +43,7 @@ function plugDims(sockW: number, sockH: number) {
   };
 }
 const IDLE_MS = 45000;
+const PIXEL_DEAD_MS = 12000;
 const SAVER_SEEN_KEY = "crt-saver-seen";
 const SAVER_KEYS = ["stygai", "oldtown", "logo"] as const;
 type SaverKey = (typeof SAVER_KEYS)[number];
@@ -329,21 +331,107 @@ function buildWirePaths(plugLeft: number, plugTop: number, layout: WireLayout): 
   };
 }
 
-function StatFace({ story, item }: { story: StoryView; item: StoryItem }) {
+// the failing pixel on the care checks page: flickers, can die black on its own,
+// and falls away when clicked to uncover the hidden p button under it
+function ChecksGlitch({ onPlay }: { onPlay: () => void }) {
+  const [dead, setDead] = useState(false);
+  const [phase, setPhase] = useState<"pixel" | "falling" | "revealed">("pixel");
+
+  useEffect(() => {
+    if (phase !== "pixel" || dead) return;
+    const id = window.setTimeout(() => setDead(true), PIXEL_DEAD_MS);
+    return () => window.clearTimeout(id);
+  }, [phase, dead]);
+
+  useEffect(() => {
+    if (phase !== "falling") return;
+    const id = window.setTimeout(() => setPhase("revealed"), 640);
+    return () => window.clearTimeout(id);
+  }, [phase]);
+
+  return (
+    <span
+      data-crt-dead-pixel
+      data-state={phase === "pixel" ? (dead ? "dead" : "flicker") : phase}
+      className="relative inline-block h-[50px] w-[50px] shrink-0"
+    >
+      {phase !== "pixel" ? (
+        <button
+          type="button"
+          data-crt-p-button
+          aria-label="p, play pong"
+          title="play pong"
+          onClick={(e) => {
+            e.stopPropagation();
+            (document.activeElement as HTMLElement | null)?.blur();
+            onPlay();
+          }}
+          className="crt-p-reveal absolute inset-0 z-0 flex cursor-pointer items-center justify-center rounded-[3px] border-2 border-black bg-[#f2f5f6] font-mono text-[1.75rem] font-extrabold leading-none text-black shadow-[0_2px_0_#04070a,0_0_0_2px_rgba(255,255,255,.35)] transition-[filter,transform] hover:brightness-105 active:translate-y-[1px]"
+        >
+          P
+        </button>
+      ) : null}
+      {phase !== "revealed" ? (
+        <button
+          type="button"
+          data-crt-pixel-square
+          aria-label={dead ? "dead pixel" : "flickering pixel"}
+          title={dead ? "dead pixel" : "flickering pixel"}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (phase === "pixel") setPhase("falling");
+          }}
+          className={`absolute inset-0 z-10 grid cursor-pointer grid-cols-5 grid-rows-5 overflow-hidden bg-black p-0 ${
+            dead ? "" : "crt-pixel-flash"
+          } ${phase === "falling" ? "crt-pixel-fall pointer-events-none" : ""}`}
+        >
+          {dead
+            ? null
+            : Array.from({ length: 25 }).map((_, i) => (
+                <span
+                  key={i}
+                  aria-hidden
+                  className="crt-pixel-cell block"
+                  style={{
+                    background: i % 4 === 0 ? "var(--color-cyan)" : "#f4feff",
+                    animationDelay: `${(((i * 7) % 13) / 13).toFixed(3)}s`,
+                    animationDuration: `${(0.55 + ((i * 5) % 7) / 10).toFixed(2)}s`,
+                  }}
+                />
+              ))}
+        </button>
+      ) : null}
+    </span>
+  );
+}
+
+function StatFace({
+  story,
+  item,
+  onPlayPong,
+}: {
+  story: StoryView;
+  item: StoryItem;
+  onPlayPong?: () => void;
+}) {
   const eff = item.value.length + (item.unit ? item.unit.length * 0.34 + 0.4 : 0);
   const size = Math.min(26, 84 / (eff * 0.62));
+  const isChecks = story.key === "care" && item.key === "checks" && Boolean(onPlayPong);
 
   return (
     <div className="flex h-full flex-col">
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
-        <div
-          className="font-mono leading-none tabular-nums tracking-tight"
-          style={{ fontSize: `${size}cqw`, textShadow: "0 0 0.12em rgba(255,255,255,.45)" }}
-        >
-          {item.value}
-          {item.unit ? <span className="text-[0.32em] text-ink/65">{item.unit}</span> : null}
+        <div className="flex items-center justify-center gap-[2cqw]">
+          <div
+            className="font-mono leading-none tabular-nums tracking-tight"
+            style={{ fontSize: `${size}cqw`, textShadow: "0 0 0.12em rgba(255,255,255,.45)" }}
+          >
+            {item.value}
+            {item.unit ? <span className="text-[0.32em] text-ink/65">{item.unit}</span> : null}
+          </div>
+          {isChecks && onPlayPong ? <ChecksGlitch onPlay={onPlayPong} /> : null}
         </div>
-        <div className="mono-label mt-[1.2cqw] font-bold uppercase tracking-[0.2em] text-ink">
+        <div className="mono-label mt-[1.2cqw] text-[0.78rem] font-extrabold uppercase tracking-[0.2em] text-ink sm:text-[0.82rem]">
           {item.label}
         </div>
       </div>
@@ -1092,6 +1180,7 @@ export default function CrtHome() {
   const [flash, setFlash] = useState(0);
   const [surge, setSurge] = useState(0);
   const [screensaver, setScreensaver] = useState<SaverKey | null>(null);
+  const [pongActive, setPongActive] = useState(false);
   const [noteBurning, setNoteBurning] = useState(false);
   const [noteGone, setNoteGone] = useState(false);
   const [collapse, setCollapse] = useState(false);
@@ -1496,6 +1585,7 @@ export default function CrtHome() {
     audioCutRef.current = true;
     setExploded(true);
     setScreensaver(null);
+    setPongActive(false);
     setTransition(null);
     setSlide(null);
     setOsd(null);
@@ -1642,7 +1732,7 @@ export default function CrtHome() {
 
   const slapTV = useCallback(
     (point?: { clientX: number; clientY: number }) => {
-      if (transition || broken || !on || exploded) return;
+      if (transition || broken || !on || exploded || pongActive) return;
       if (powerMode) {
         // power mode: the slap bounces off — repel sound + a colourful shine, no tilt,
         // no channel change, and the glass can never break
@@ -1731,6 +1821,7 @@ export default function CrtHome() {
       playRepel,
       powerMode,
       exploded,
+      pongActive,
       playSlap,
       playBreak,
     ],
@@ -1823,6 +1914,7 @@ export default function CrtHome() {
         }
         setTvOn(true);
         setPowerPulse((n) => n + 1);
+        setPongActive(false);
         setPowerMode(true);
         playPowerUp();
       }, LEVER_POWER_AT_MS);
@@ -1879,6 +1971,7 @@ export default function CrtHome() {
       dragPosRef.current = null;
       setVideoMode(false);
       setVideoPaused(false);
+      setPongActive(false);
       lastVideoSlapRef.current = 0;
       if (OUTLETS[target].key === "gallery") rerollGallery();
       playPlug("in");
@@ -2089,6 +2182,7 @@ export default function CrtHome() {
     setStripOn(true);
     setTripped(false);
     setScreensaver(null);
+    setPongActive(false);
     breakerEventsRef.current = [];
     setPlugOutlet(lastOutletRef.current);
     setPlugFree(null);
@@ -2109,6 +2203,10 @@ export default function CrtHome() {
   const onPrimaryButton = () => {
     if (resetReady) {
       resetTV();
+      return;
+    }
+    if (pongActive) {
+      setPongActive(false);
       return;
     }
     if (inVideoChannel) {
@@ -2469,7 +2567,7 @@ export default function CrtHome() {
 
   // idle screensaver: picks one of three savers after a quiet minute, any input wakes the tv
   useEffect(() => {
-    if (!on || broken || reducedMotion || inVideoChannel) {
+    if (!on || broken || reducedMotion || inVideoChannel || pongActive) {
       setScreensaver(null);
       return;
     }
@@ -2492,12 +2590,22 @@ export default function CrtHome() {
       if (timer !== null) window.clearTimeout(timer);
       for (const ev of events) window.removeEventListener(ev, arm);
     };
-  }, [on, broken, reducedMotion, inVideoChannel]);
+  }, [on, broken, reducedMotion, inVideoChannel, pongActive]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
       if (exploded && event.key !== "m" && event.key !== "M") return;
+      if (pongActive) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          setPongActive(false);
+        } else if (event.key === "m" || event.key === "M") {
+          event.preventDefault();
+          toggleMuted();
+        }
+        return;
+      }
       const target = event.target as HTMLElement | null;
       if (
         target &&
@@ -2556,6 +2664,7 @@ export default function CrtHome() {
     source,
     inVideoChannel,
     exploded,
+    pongActive,
   ]);
 
   const incomingAnim = slide
@@ -2566,8 +2675,10 @@ export default function CrtHome() {
 
   const screenHasControls =
     (source === "about" && channel !== 0) || (source === "work" && workPage === 2);
-  const screenButton = on && !broken && !transition && !screenHasControls;
-  const channelText = inVideoChannel
+  const screenButton = on && !broken && !transition && !screenHasControls && !pongActive;
+  const channelText = pongActive
+    ? "pong. move your paddle with the mouse or up and down arrows, space to serve, escape or the channel button to exit."
+    : inVideoChannel
     ? `power channel, video ${videoIndex + 1} of ${POWER_VIDEOS.length}: ${activeVideo.title}, ${videoPaused ? "paused" : "playing"}. slap to ${videoPaused ? "play" : "pause"}, double slap to restart, white button for the next video.`
     : source === "home" && story && item
       ? `stygai, channel ${channel + 1} of ${totalChannels}, ${story.label}: ${item.label} ${item.value}${item.unit ?? ""}. ${item.note ?? story.sentence ?? ""}`
@@ -2598,6 +2709,7 @@ export default function CrtHome() {
               : source === "gallery" && photo
                 ? `gallery, photo ${channel + 1} of ${totalChannels}`
                 : "";
+  const startPong = () => setPongActive(true);
   const liveText = exploded
     ? "the tv exploded. press reset to start over."
     : broken
@@ -2621,6 +2733,7 @@ export default function CrtHome() {
       ref={rootRef}
       data-crt-power-mode={powerMode ? "true" : "false"}
       data-crt-exploded={exploded ? "true" : "false"}
+      data-crt-pong-active={pongActive ? "true" : "false"}
       className="crt-root fixed inset-0 z-[100] flex select-none flex-col overflow-y-auto bg-ink text-text"
     >
       {/* ambient room glow from the current channel; fades out when the tv is off or broken */}
@@ -3047,7 +3160,7 @@ export default function CrtHome() {
             ref={tvRef}
             data-crt-tv
             onClick={(e) => slapTV(e)}
-            title="slap it"
+            title={pongActive ? undefined : "slap it"}
             className="relative z-10 w-full max-w-[calc(100%-3rem)] origin-bottom cursor-pointer rounded-[1.8rem] border border-line bg-[linear-gradient(180deg,#1c232d_0%,#11161e_45%,#0a0e14_100%)] p-2.5 shadow-[0_40px_90px_-24px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)] [container-type:inline-size] sm:max-w-[46rem] sm:rounded-[2.2rem] sm:p-4"
           >
             <div
@@ -3058,7 +3171,7 @@ export default function CrtHome() {
                 slapTV(e);
               }}
               onKeyDown={(e) => {
-                if (!screenButton) return;
+                if (!screenButton || e.target !== e.currentTarget) return;
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
                   e.stopPropagation();
@@ -3069,12 +3182,20 @@ export default function CrtHome() {
               tabIndex={screenButton ? 0 : undefined}
               aria-label={screenButton ? "slap the tv screen" : undefined}
               aria-keyshortcuts={screenButton ? "s" : undefined}
-              title="slap it"
+              title={pongActive ? undefined : "slap it"}
               className={`relative aspect-[4/3] cursor-pointer overflow-hidden rounded-[1.1125rem] border-[5px] border-[#04070a] bg-[radial-gradient(120%_120%_at_50%_38%,#0d141c_0%,#070b10_68%,#030508_100%)] shadow-[inset_0_0_60px_18px_rgba(0,0,0,.75)] [container-type:inline-size] sm:rounded-[1.1375rem] sm:border-[7px] ${
                 powerMode ? "crt-power-screen" : ""
               }`}
             >
               <div className={`absolute inset-0 ${collapse ? "crt-collapse" : ""}`}>
+                {pongActive ? (
+                  <div
+                    data-crt-pong-layer
+                    className={`absolute inset-0 z-[11] bg-black ${lit ? "" : "hidden"}`}
+                  >
+                    <PongGame accent={accent} muted={muted} />
+                  </div>
+                ) : null}
                 {photo && lit ? (
                   <>
                     <img
@@ -3125,7 +3246,7 @@ export default function CrtHome() {
                   key={`${source}-${channel}-${channelEpoch}`}
                   className={`absolute inset-0 z-10 flex flex-col p-[5.5%] ${
                     source === "gallery" ? "text-white" : "text-ink"
-                  } ${lit && !inVideoChannel ? "" : "hidden"}`}
+                  } ${lit && !inVideoChannel && !pongActive ? "" : "hidden"}`}
                   style={
                     source === "gallery"
                       ? { background: "transparent" }
@@ -3164,14 +3285,18 @@ export default function CrtHome() {
                                 : "animate-[mock-slide-out-right_.34s_ease-out_both]"
                             }`}
                           >
-                            <StatFace story={slideStory} item={slideItem} />
+                            <StatFace
+                              story={slideStory}
+                              item={slideItem}
+                              onPlayPong={startPong}
+                            />
                           </div>
                         ) : null}
                         <div
                           key={`in-${channel}-${itemIndex}-${slide ? slide.id : "idle"}`}
                           className={`absolute inset-0 ${incomingAnim}`}
                         >
-                          <StatFace story={story} item={item} />
+                          <StatFace story={story} item={item} onPlayPong={startPong} />
                         </div>
                       </div>
                     ) : null}
@@ -3499,15 +3624,23 @@ export default function CrtHome() {
                   onClick={onPrimaryButton}
                   disabled={!resetReady && (transition !== null || !on || broken !== null)}
                   aria-label={
-                    resetReady ? "reset tv" : inVideoChannel ? "back to channel" : "next channel"
+                    resetReady
+                      ? "reset tv"
+                      : pongActive
+                        ? "exit pong"
+                        : inVideoChannel
+                          ? "back to channel"
+                          : "next channel"
                   }
-                  aria-keyshortcuts={resetReady ? undefined : "Space ArrowDown"}
+                  aria-keyshortcuts={resetReady || pongActive ? undefined : "Space ArrowDown"}
                   title={
                     resetReady
                       ? "reset tv"
-                      : inVideoChannel
-                        ? "back to channel"
-                        : "next channel (space)"
+                      : pongActive
+                        ? "exit pong"
+                        : inVideoChannel
+                          ? "back to channel"
+                          : "next channel (space)"
                   }
                   className="flex size-[3.92rem] items-center justify-center rounded-full border border-black/20 transition-[filter,transform] duration-150 hover:brightness-110 active:translate-y-[2px] disabled:cursor-default disabled:opacity-40 disabled:hover:brightness-100 xl:size-[5.88rem]"
                   style={
