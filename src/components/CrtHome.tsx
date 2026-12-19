@@ -33,9 +33,6 @@ function plugDims(sockW: number, sockH: number) {
 const IDLE_MS = 45000;
 const BREAKER_WINDOW_MS = 4000;
 const BREAKER_EVENTS = 5;
-const SWING_L = 46;
-const SWING_G = 2600;
-const SWING_DAMPING = 1.05;
 const IDLE_WORDS = ["awale", "hassan", "him"];
 const LOGO_COLORS = [
   "var(--color-cyan)",
@@ -685,53 +682,45 @@ function StickyNote({
   );
 }
 
-type PsShape = "triangle" | "circle" | "square" | "cross";
-
-function PsGlyph({ shape }: { shape: PsShape }) {
+function LeverSwitch({ onKey }: { onKey: () => void }) {
+  const [on, setOn] = useState(false);
   return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden
-      className="size-4"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {shape === "triangle" ? <path d="M12 4.5 19.5 18.5h-15z" /> : null}
-      {shape === "circle" ? <circle cx="12" cy="12" r="7.2" /> : null}
-      {shape === "square" ? <rect x="5" y="5" width="14" height="14" rx="1.2" /> : null}
-      {shape === "cross" ? <path d="M6 6l12 12M18 6 6 18" /> : null}
-    </svg>
-  );
-}
-
-function PsKeypad({ onKey }: { onKey: () => void }) {
-  const buttons: Array<{ label: string; color: string; shape: PsShape }> = [
-    { label: "triangle", color: "#5ef2b8", shape: "triangle" },
-    { label: "circle", color: "#ff5d73", shape: "circle" },
-    { label: "square", color: "#ff8fd0", shape: "square" },
-    { label: "x", color: "#6fb2ff", shape: "cross" },
-  ];
-  return (
-    <div className="grid w-max shrink-0 grid-cols-2 gap-1.5 rounded-[0.7rem] border border-line bg-[linear-gradient(180deg,#1a212b,#0b1016)] p-2 shadow-[0_14px_30px_-14px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)]">
-      {buttons.map((b) => (
-        <button
-          key={b.label}
-          type="button"
-          aria-label={b.label}
-          title={b.label}
-          onClick={(e) => {
-            e.stopPropagation();
-            onKey();
-          }}
-          className="grid size-8 cursor-pointer place-items-center rounded-[7px] border border-[#3f3d38] bg-[linear-gradient(180deg,#34322f,#151413)] shadow-[inset_0_1px_2px_rgba(0,0,0,.75),0_1px_0_rgba(255,255,255,.14)] transition-transform hover:brightness-125 active:translate-y-[1px] sm:size-9"
-          style={{ color: b.color }}
+    <div className="relative flex h-[104px] w-[96px] shrink-0 flex-col items-center justify-center rounded-[0.55rem] border border-[#566170] bg-[linear-gradient(180deg,#303a46,#161c23)] p-2 shadow-[0_14px_30px_-14px_rgba(0,0,0,.95),inset_0_1px_0_rgba(255,255,255,.14),inset_0_-2px_5px_rgba(0,0,0,.6)]">
+      <span className="absolute left-1.5 top-1.5 size-1.5 rounded-full bg-[#0a0e14] shadow-[inset_0_1px_0_rgba(255,255,255,.3)]" />
+      <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-[#0a0e14] shadow-[inset_0_1px_0_rgba(255,255,255,.3)]" />
+      <span className="absolute bottom-1.5 left-1.5 size-1.5 rounded-full bg-[#0a0e14] shadow-[inset_0_1px_0_rgba(255,255,255,.3)]" />
+      <span className="absolute bottom-1.5 right-1.5 size-1.5 rounded-full bg-[#0a0e14] shadow-[inset_0_1px_0_rgba(255,255,255,.3)]" />
+      <div className="absolute inset-x-2 top-2 h-1.5 rounded-[1px] bg-[repeating-linear-gradient(-45deg,#facc15_0_4px,#1c1917_4px_8px)] opacity-80" />
+      <div className="absolute bottom-6 left-1/2 flex h-3.5 w-14 -translate-x-1/2 items-center justify-between rounded-[2px] border border-black/70 bg-[linear-gradient(180deg,#4a5562,#252c35)] px-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,.16)]">
+        <span className="size-2 rounded-full bg-[#c9a24d] shadow-[inset_0_1px_0_rgba(255,255,255,.55)]" />
+        <span className="size-2 rounded-full bg-[#c9a24d] shadow-[inset_0_1px_0_rgba(255,255,255,.55)]" />
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label="industrial lever switch"
+        title={on ? "lever on" : "lever off"}
+        onClick={(e) => {
+          e.stopPropagation();
+          setOn((v) => !v);
+          onKey();
+        }}
+        className="relative mt-2 flex h-[68px] w-full cursor-pointer items-end justify-center pb-4"
+      >
+        <span className="absolute bottom-2 left-1/2 size-2.5 -translate-x-1/2 rounded-full bg-[#0a0e14] shadow-[inset_0_1px_0_rgba(255,255,255,.2)]" />
+        <span
+          className={`relative block h-[46px] w-[9px] origin-bottom rounded-[5px] border border-black/70 bg-[linear-gradient(90deg,#485260,#dbe2ea_45%,#485260)] shadow-[0_2px_5px_rgba(0,0,0,.75)] transition-transform duration-200 ease-out ${
+            on ? "-rotate-[32deg]" : "rotate-[30deg]"
+          }`}
         >
-          <PsGlyph shape={b.shape} />
-        </button>
-      ))}
+          <span className="absolute -top-1.5 left-1/2 h-[18px] w-[15px] -translate-x-1/2 rounded-[4px] border border-black/60 bg-[linear-gradient(180deg,#ef4444,#991b1b)] shadow-[inset_0_1px_0_rgba(255,255,255,.4),0_2px_4px_rgba(0,0,0,.6)]" />
+          <span className="absolute bottom-1 left-1/2 size-2 -translate-x-1/2 rounded-full bg-[#0a0e14] shadow-[inset_0_1px_0_rgba(255,255,255,.2)]" />
+        </span>
+      </button>
+      <span className="absolute bottom-1.5 font-mono text-[0.36rem] font-bold uppercase tracking-[0.14em] text-mute/80">
+        {on ? "on" : "off"}
+      </span>
     </div>
   );
 }
@@ -771,7 +760,6 @@ export default function CrtHome() {
   const rootRef = useRef<HTMLDivElement>(null);
   const tvRef = useRef<HTMLDivElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
-  const plugRef = useRef<HTMLButtonElement>(null);
   const cordRef = useRef<HTMLElement>(null);
   const socketRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const lastOutletRef = useRef(0);
@@ -788,10 +776,8 @@ export default function CrtHome() {
     lastT: number;
     vx: number;
   } | null>(null);
-  const suppressClickRef = useRef(false);
   const tiltRef = useRef<Animation | null>(null);
   const freeHitsRef = useRef(10);
-  const swingRef = useRef({ angle: 0, vel: 0.9 });
   const breakerEventsRef = useRef<number[]>([]);
   const prevOnRef = useRef(false);
   const slapAudiosRef = useRef<HTMLAudioElement[]>([]);
@@ -969,12 +955,6 @@ export default function CrtHome() {
     breakerEventsRef.current = recent;
     if (recent.length >= BREAKER_EVENTS) tripBreaker();
   }, [tripBreaker]);
-
-  const kickSwing = (vx: number) => {
-    swingRef.current.angle = 0;
-    const clamped = Math.max(-3, Math.min(3, vx));
-    swingRef.current.vel = Math.abs(clamped) > 0.2 ? clamped : Math.random() < 0.5 ? -0.8 : 0.8;
-  };
 
   const toggleMuted = useCallback(() => {
     const next = !mutedRef.current;
@@ -1268,32 +1248,6 @@ export default function CrtHome() {
     [plugOutlet, rejectFriends, settleOnOutlet],
   );
 
-  const plugClickToggle = () => {
-    if (plugOutlet !== null) {
-      lastOutletRef.current = plugOutlet;
-      const p = wires?.plug;
-      kickSwing((Math.random() < 0.5 ? -1 : 1) * (1.1 + Math.random() * 0.5));
-      setPlugOutlet(null);
-      setPlugFree(p ? { x: p.x, y: p.y + p.h + 14 } : null);
-      setDragOver(null);
-      playPlug("out");
-      try {
-        window.localStorage.setItem("crt-outlet", OUTLETS[plugOutlet].key);
-      } catch {}
-    } else {
-      const target = lastOutletRef.current;
-      registerPlugIn();
-      setPlugOutlet(target);
-      setPlugFree(null);
-      setDragOver(null);
-      dragPosRef.current = null;
-      playPlug("in");
-      try {
-        window.localStorage.setItem("crt-outlet", OUTLETS[target].key);
-      } catch {}
-    }
-  };
-
   const onPlugPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
     e.preventDefault();
@@ -1385,14 +1339,7 @@ export default function CrtHome() {
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {}
-    suppressClickRef.current = true;
-    window.setTimeout(() => {
-      suppressClickRef.current = false;
-    }, 0);
-    if (!meta.moved) {
-      plugClickToggle();
-      return;
-    }
+    if (!meta.moved) return;
     const root = rootRef.current?.getBoundingClientRect();
     const x = root ? e.clientX - root.left - meta.grabX : (dragPosRef.current?.x ?? 0);
     const y = root ? e.clientY - root.top - meta.grabY : (dragPosRef.current?.y ?? 0);
@@ -1416,7 +1363,6 @@ export default function CrtHome() {
       });
       if (hitNote) {
         burnNote();
-        kickSwing(meta.vx / 500);
         setPlugOutlet(null);
         setPlugFree({ x, y });
         return;
@@ -1424,8 +1370,6 @@ export default function CrtHome() {
     }
     if (within && OUTLETS[near.index].key === "friends") {
       rejectFriends();
-      swingRef.current.angle = 0;
-      swingRef.current.vel = 0;
       setPlugOutlet(null);
       setPlugFree({ x, y: y + 24 });
       playPlug("out");
@@ -1434,7 +1378,6 @@ export default function CrtHome() {
     if (within) {
       settleOnOutlet(near.index);
     } else {
-      kickSwing(meta.vx / 500);
       setPlugOutlet(null);
       setPlugFree({ x, y });
     }
@@ -1448,8 +1391,6 @@ export default function CrtHome() {
     setTripped(false);
     setScreensaver(false);
     breakerEventsRef.current = [];
-    swingRef.current.angle = 0;
-    swingRef.current.vel = 0;
     setPlugOutlet(lastOutletRef.current);
     setPlugFree(null);
     setDragOver(null);
@@ -1673,41 +1614,6 @@ export default function CrtHome() {
     };
   }, [on, broken, reducedMotion]);
 
-  // a hanging plug swings on its cord until it comes to rest
-  useEffect(() => {
-    const el = plugRef.current;
-    if (!el) return;
-    if (plugged || dragging || reducedMotion) {
-      el.style.transform = "";
-      return;
-    }
-    const state = swingRef.current;
-    const k = SWING_G / SWING_L;
-    let raf = 0;
-    let last = performance.now();
-    const step = (now: number) => {
-      const dt = Math.min(0.033, Math.max(0.001, (now - last) / 1000));
-      last = now;
-      const acc = -k * Math.sin(state.angle) - SWING_DAMPING * state.vel;
-      state.vel += acc * dt;
-      state.angle += state.vel * dt;
-      if (Math.abs(state.angle) > 0.55) {
-        state.angle = Math.sign(state.angle) * 0.55;
-        state.vel *= -0.35;
-      }
-      el.style.transform = `rotate(${((state.angle * 180) / Math.PI).toFixed(2)}deg)`;
-      if (Math.abs(state.angle) > 0.0006 || Math.abs(state.vel) > 0.0006) {
-        raf = requestAnimationFrame(step);
-      } else {
-        state.angle = 0;
-        state.vel = 0;
-        el.style.transform = "";
-      }
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [plugged, dragging, reducedMotion, wires]);
-
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -1877,10 +1783,11 @@ export default function CrtHome() {
       <button
         type="button"
         onClick={() => {
-          resetTV();
-          if (noteBurnTimerRef.current) window.clearTimeout(noteBurnTimerRef.current);
-          setNoteBurning(false);
-          setNoteGone(false);
+          try {
+            window.localStorage.removeItem("crt-muted");
+            window.localStorage.removeItem("crt-outlet");
+          } catch {}
+          window.location.reload();
         }}
         aria-label="reset tv"
         title="reset tv"
@@ -2008,7 +1915,7 @@ export default function CrtHome() {
           viewBox={`0 0 ${wires.w} ${wires.h}`}
           preserveAspectRatio="none"
           fill="none"
-          className="pointer-events-none fixed inset-0 z-[15] h-full w-full"
+          className="pointer-events-none fixed inset-0 z-[25] h-full w-full"
         >
           <path
             d={wires.wire}
@@ -2037,31 +1944,20 @@ export default function CrtHome() {
 
       {wires ? (
         <button
-          ref={plugRef}
           type="button"
-          onClick={() => {
-            if (suppressClickRef.current) return;
-            plugClickToggle();
-          }}
           onPointerDown={onPlugPointerDown}
           onPointerMove={onPlugPointerMove}
           onPointerUp={(e) => finishPlugDrag(e, false)}
           onPointerCancel={(e) => finishPlugDrag(e, true)}
           aria-label={
             plugged
-              ? `tv plug on the ${OUTLETS[activeOutlet].label} outlet. drag to another outlet, or click to unplug.`
+              ? `tv plug on the ${OUTLETS[activeOutlet].label} outlet. drag to another outlet to move it.`
               : dragging
                 ? "tv plug, dragging"
-                : `tv plug, unplugged. click to plug into ${OUTLETS[lastOutletRef.current].label}, or drag to an outlet.`
+                : "tv plug, unplugged. drag to an outlet."
           }
-          title={
-            plugged
-              ? "drag to move, click to unplug"
-              : dragging
-                ? "drag to an outlet"
-                : `click to plug in, or drag to an outlet`
-          }
-          className="fixed z-30 origin-bottom touch-none cursor-grab border-0 bg-transparent p-0 transition-[filter] duration-150 hover:brightness-110 active:cursor-grabbing"
+          title={plugged ? "drag to move" : dragging ? "drag to an outlet" : "drag to an outlet"}
+          className="fixed z-30 touch-none cursor-grab border-0 bg-transparent p-0 transition-[filter] duration-150 hover:brightness-110 active:cursor-grabbing"
           style={{
             left: wires.plug.x,
             top: wires.plug.y,
@@ -2075,26 +1971,15 @@ export default function CrtHome() {
               <span className="pointer-events-none absolute right-1/4 -top-[13px] h-[14px] w-[3px] rounded-t-[1.5px] bg-[linear-gradient(180deg,#f0d79c,#8a713e)] shadow-[inset_0_1px_0_rgba(255,255,255,.5)]" />
             </>
           ) : null}
-          <div className="pointer-events-none absolute inset-0">
-            <div
-              className="absolute inset-x-[2%] bottom-[6%] top-[4%] overflow-hidden border border-[#4b5563]/90 shadow-[0_3px_2px_rgba(0,0,0,.65),inset_0_1px_0_rgba(255,255,255,.28),inset_0_-3px_5px_rgba(0,0,0,.55)]"
-              style={{
-                borderRadius: "46% 46% 42% 42% / 30% 30% 36% 36%",
-                background:
-                  "linear-gradient(90deg, #131a22 0%, #2f3a47 16%, #566575 42%, #2b3644 68%, #10161d 100%)",
-              }}
-            >
-              <div className="absolute inset-x-0 top-0 h-[36%] bg-[linear-gradient(180deg,rgba(255,255,255,.22),transparent)]" />
-              <div className="absolute inset-x-[12%] top-0 h-[7%] rounded-b-[3px] bg-[linear-gradient(90deg,#8a713e,#e6cb8a_45%,#a1813f)] opacity-90 shadow-[0_1px_2px_rgba(0,0,0,.6)]" />
-              <div className="absolute left-[16%] right-[16%] top-[34%] h-[2px] rounded-full bg-black/45 shadow-[0_1px_0_rgba(255,255,255,.12)]" />
-              <div className="absolute left-[16%] right-[16%] top-[49%] h-[2px] rounded-full bg-black/45 shadow-[0_1px_0_rgba(255,255,255,.12)]" />
-              <div className="absolute inset-x-0 bottom-0 h-[34%] bg-[linear-gradient(0deg,rgba(0,0,0,.55),transparent)]" />
-              <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,.32),transparent_24%,transparent_76%,rgba(0,0,0,.38))]" />
-            </div>
-            <span className="absolute bottom-[1%] left-1/2 flex h-[17%] w-[34%] -translate-x-1/2 flex-col items-center justify-end rounded-b-[5px] rounded-t-[2px] border border-[#3f4956] border-t-0 bg-[linear-gradient(180deg,#1b222b,#0a0e14)] px-[2px] pb-[1px] shadow-[inset_0_-1px_0_rgba(255,255,255,.08),0_1px_0_#04070a]">
-              <span className="h-[1.5px] w-full rounded bg-black/70" />
-            </span>
+          <div className="pointer-events-none absolute inset-0 rounded-[6px] border border-[#4b5563] bg-[linear-gradient(180deg,#3d4754_0%,#202833_34%,#0d1218_100%)] shadow-[0_3px_0_#04070a,inset_0_1px_0_rgba(255,255,255,.22),inset_0_-2px_3px_rgba(0,0,0,.6)]">
+            <span className="absolute inset-x-[5px] top-0 h-[3px] rounded-b-[2px] bg-[linear-gradient(90deg,#8a713e,#e6cb8a_45%,#a1813f)] opacity-90 shadow-[0_1px_1px_rgba(0,0,0,.6)]" />
+            <span className="absolute inset-x-2 top-[0.6rem] h-[1.5px] rounded bg-white/10" />
+            <span className="absolute inset-x-2 top-[0.85rem] h-[1.5px] rounded bg-white/10" />
+            <span className="absolute inset-x-2 bottom-[0.35rem] h-px bg-black/70" />
           </div>
+          <span className="pointer-events-none absolute -bottom-[0.45rem] left-1/2 flex h-[0.55rem] w-[1.15rem] -translate-x-1/2 flex-col items-center justify-end gap-[1px] rounded-b-[5px] border border-[#3f4956] border-t-0 bg-[linear-gradient(180deg,#1b222b,#0a0e14)] px-[2px] pb-[1px] shadow-[inset_0_-1px_0_rgba(255,255,255,.08),0_2px_0_#04070a]">
+            <span className="h-[1.5px] w-full rounded bg-black/70" />
+          </span>
         </button>
       ) : null}
 
@@ -2104,7 +1989,7 @@ export default function CrtHome() {
           <div className="crt-note-dock absolute top-[48px] z-20 hidden xl:block">
             <div className="relative flex h-[156px] w-44 items-center justify-center">
               <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-                <PsKeypad onKey={playKey} />
+                <LeverSwitch onKey={playKey} />
               </div>
               {!noteGone ? (
                 <div className="relative z-10">
@@ -2436,14 +2321,14 @@ export default function CrtHome() {
           {/* one-button remote + compact sticky note on mobile */}
           <div className="flex shrink-0 items-center justify-center gap-5 sm:contents">
             <div className="relative flex shrink-0 items-center justify-center sm:hidden">
-              <PsKeypad onKey={playKey} />
+              <LeverSwitch onKey={playKey} />
               {!noteGone ? (
                 <div className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
                   <StickyNote color={accent} compact burning={noteBurning} />
                 </div>
               ) : null}
             </div>
-            <div className="flex shrink-0 items-center justify-center rounded-[1.5rem] border border-line bg-[linear-gradient(180deg,#1a212b,#0b1016)] p-3 shadow-[0_20px_40px_-18px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)] sm:mb-[50px]">
+            <div className="crt-remote-shift flex shrink-0 items-center justify-center rounded-[1.5rem] border border-line bg-[linear-gradient(180deg,#1a212b,#0b1016)] p-3 shadow-[0_20px_40px_-18px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)]">
               <button
                 type="button"
                 onClick={() => (resetReady ? resetTV() : changeChannel(1))}

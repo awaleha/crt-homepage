@@ -19,7 +19,7 @@ changed is the front door. instead of a hero and a list of links, the root rende
 television, a single cyan cable, and a surge protector with five outlets: home, work,
 about, friends, gallery.
 
-the tv starts unplugged until the plug is dragged in, clicked, or selected with the
+the tv starts unplugged until the plug is dragged into an outlet or selected with the
 number keys. after that the outlets are the navigation:
 
 - **home** is the system story channel: one stat per screen, with left and right
@@ -107,13 +107,12 @@ one client component owns the whole homepage. its state is small: which outlet t
 is in, which channel is tuned, which stat or work page is showing, whether the tv is
 powered, muted, or broken. everything else is derived from that state.
 
-the plug is a real button with pointer capture. a press that moves less than five pixels
-counts as a click and toggles power by plugging or unplugging. past that it becomes a
-drag: the tv loses power, the single cable follows the plug, and any outlet within a
-magnetic radius lights up and pulls the plug toward its socket. release inside the
-radius and the plug settles; release outside and it dangles where it was dropped. the
-same outlets are ordinary buttons too, so the whole site is reachable from the keyboard
-with 1 through 5.
+the plug is a real button with pointer capture. dragging it unplugs the set: the tv
+loses power, the single cable follows the plug, and any outlet within a magnetic radius
+lights up and pulls the plug toward its socket. release inside the radius and the plug
+settles; release outside and it dangles where it was dropped. clicks on the plug do
+nothing. the same outlets are ordinary buttons too, so the whole site is reachable from
+the keyboard with 1 through 5.
 
 the friends outlet is the exception. it is taped off, and dropping the plug there does
 not change the channel. instead the tape vibrates and flashes red for a tenth of a
@@ -138,16 +137,16 @@ rotation away from wherever the screen was hit, then back. both respect
 `prefers-reduced-motion`; the channel changes immediately and no shove runs.
 
 the rest is css and svg: scanlines, vignette, noise, a radial ambient glow tinted to
-the current channel, a sticky note that changes colour with the channel and hides a
-small four-button playstation-style keypad beneath it (drop the plug on the note and it
-burns from the bottom up, revealing the keypad; its keys clack like a mechanical
-keyboard); a canvas favicon whose little screen matches the
+the current channel, a sticky note that changes colour with the channel and hides an
+industrial lever switch beneath it (drop the plug on the note and it burns from the
+bottom up, revealing the switch; toggling it clacks like a mechanical switch); a canvas
+favicon whose little screen matches the
 current channel, and the cable routed as one stroked path measured with a
 `ResizeObserver`. a few smaller rituals sit
 in the same component: cutting power collapses the picture to a bright line and a dot
 before the tube goes dark; leaving the tv alone lets awale, hassan, and him bounce
-across the glass, one word per bounce; the dangling plug swings on its cord; and
-plugging in five times inside four seconds trips a breaker with a zap and a jarring
+across the glass, one word per bounce; and plugging in five times inside four seconds
+trips a breaker with a zap and a jarring
 blue-white flash, flipping the strip's power switch off until it is pressed again. slap
 the tv after ten free hits on a channel and there is a one in twenty chance the glass
 breaks: internals, facets, smoke. twenty seconds later the channel button turns red with
@@ -180,8 +179,7 @@ sample data in the code, not presented as live telemetry.
 - **audio is opt out, not forced.** sounds are short, preloaded, and muted globally from
   one corner button that remembers the choice.
 - **motion is optional.** glitch clips, slap shove, tape vibration, the breaker arc, the
-  power-off collapse, the note burn, the idle logo, and plug swing all have a
-  reduced-motion path.
+  power-off collapse, the note burn, and the idle logo all have a reduced-motion path.
 - **no component library.** the whole thing is native elements, a few small
   components, and tokens in `globals.css`.
 
