@@ -326,6 +326,41 @@
     opacity: 0;
   }
 }
+@keyframes crt-collapse {
+  0% {
+    transform: scale(1, 1);
+    filter: brightness(1);
+    opacity: 1;
+  }
+  20% {
+    transform: scale(1.03, 1.01);
+    filter: brightness(1.5);
+  }
+  40% {
+    transform: scale(1, 0.012);
+    filter: brightness(4.2);
+  }
+  56% {
+    transform: scale(1, 0.012);
+    filter: brightness(5.2);
+  }
+  76% {
+    transform: scale(0.012, 0.012);
+    filter: brightness(7.5);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0, 0);
+    filter: brightness(9);
+    opacity: 0;
+  }
+}
+.crt-collapse {
+  animation: crt-collapse 0.52s cubic-bezier(0.3, 0, 0.7, 1) both;
+  transform-origin: center;
+  pointer-events: none;
+  will-change: transform, filter, opacity;
+}
 @keyframes crt-vhold {
   from {
     transform: translateY(0);
