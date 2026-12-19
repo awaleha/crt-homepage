@@ -1416,10 +1416,9 @@ export default function CrtHome() {
       });
       if (hitNote) {
         burnNote();
-        swingRef.current.angle = 0;
-        swingRef.current.vel = 0;
+        kickSwing(meta.vx / 500);
         setPlugOutlet(null);
-        setPlugFree(null);
+        setPlugFree({ x, y });
         return;
       }
     }
@@ -2102,7 +2101,7 @@ export default function CrtHome() {
       <div className="relative z-10 flex flex-1 px-4 py-6 sm:px-8">
         <div className="relative m-auto flex w-full max-w-[54rem] flex-col items-center gap-6 sm:flex-row sm:items-end sm:justify-center sm:gap-3">
           {/* sticky note covering the keypad, docked beside the tv on desktop */}
-          <div className="crt-note-dock absolute top-[200px] z-20 hidden xl:block">
+          <div className="crt-note-dock absolute top-[48px] z-20 hidden xl:block">
             <div className="relative flex h-[156px] w-44 items-center justify-center">
               <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
                 <PsKeypad onKey={playKey} />
@@ -2444,7 +2443,7 @@ export default function CrtHome() {
                 </div>
               ) : null}
             </div>
-            <div className="flex shrink-0 items-center justify-center rounded-[1.5rem] border border-line bg-[linear-gradient(180deg,#1a212b,#0b1016)] p-3 shadow-[0_20px_40px_-18px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)]">
+            <div className="flex shrink-0 items-center justify-center rounded-[1.5rem] border border-line bg-[linear-gradient(180deg,#1a212b,#0b1016)] p-3 shadow-[0_20px_40px_-18px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)] sm:mb-[50px]">
               <button
                 type="button"
                 onClick={() => (resetReady ? resetTV() : changeChannel(1))}
