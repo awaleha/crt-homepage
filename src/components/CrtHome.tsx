@@ -672,7 +672,6 @@ export default function CrtHome() {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [broken, setBroken] = useState<Broken | null>(null);
   const [showReset, setShowReset] = useState(false);
-  const [vHold, setVHold] = useState(false);
   const [tripped, setTripped] = useState(false);
   const [flash, setFlash] = useState(0);
   const [screensaver, setScreensaver] = useState(false);
@@ -734,7 +733,6 @@ export default function CrtHome() {
   const energized = plugged && !tripped;
   const on = powered && energized;
   const lit = (on && !broken) || collapse;
-  const vHoldActive = vHold && on && !broken && !reducedMotion;
   const osdLabel =
     source === "home" && story
       ? story.label
@@ -809,25 +807,13 @@ export default function CrtHome() {
     setTapeWiggle((n) => n + 1);
   }, [showOsd]);
 
-  const startVHold = useCallback(() => {
-    if (reducedMotionRef.current || vHold) return;
-    setVHold(true);
-    showOsd("v-hold");
-  }, [vHold, showOsd]);
-
-  const fixVHold = useCallback(() => {
-    if (!vHold) return;
-    setVHold(false);
-    playSlap();
-    showOsd("picture locked");
-  }, [vHold, playSlap, showOsd]);
-
   const tripBreaker = useCallback(() => {
     if (tripped) return;
     breakerEventsRef.current = [];
     setTransition(null);
     setSlide(null);
     setTripped(true);
+    setPowered(false);
     playClick();
     playStatic();
     showOsd("breaker tripped");
@@ -1020,8 +1006,6 @@ export default function CrtHome() {
         if (Math.random() < 1 / 3) setAboutFlipped((f) => !f);
       }
       playSlap();
-      const topHit = Boolean(point && fracY <= 0.17);
-      let shattered = false;
       if (el) {
         // 10 free hits after each channel change; after that, 1 in 20 breaks the glass
         if (freeHitsRef.current > 0) {
@@ -1031,28 +1015,28 @@ export default function CrtHome() {
           const by = fracY * 75;
           setBroken({ x: bx, y: by, ...buildBreak(bx, by) });
           playBreak();
-          shattered = true;
         }
       }
-      if (topHit && !shattered) startVHold();
     },
-    [
-      source,
-      changeItem,
-      transition,
-      broken,
-      plugged,
-      tripped,
-      powered,
-      playSlap,
-      playBreak,
-      startVHold,
-    ],
+    [source, changeItem, transition, broken, plugged, tripped, powered, playSlap, playBreak],
   );
 
   const togglePower = () => {
     playClick();
-    if (broken || tripped) return;
+    if (broken) return;
+    if (tripped) {
+      // the breaker tripped the switch off; clicking it back on resets the strip
+      breakerEventsRef.current = [];
+      setTripped(false);
+      setPowered(true);
+      if (plugged) {
+        idRef.current += 1;
+        setFlash(idRef.current);
+        playStatic();
+        showOsd("power restored");
+      }
+      return;
+    }
     if (powered) {
       setTransition(null);
       setSlide(null);
@@ -1276,7 +1260,6 @@ export default function CrtHome() {
     setBroken(null);
     setShowReset(false);
     setPowered(true);
-    setVHold(false);
     setTripped(false);
     setScreensaver(false);
     breakerEventsRef.current = [];
@@ -1296,19 +1279,6 @@ export default function CrtHome() {
     setTransition(null);
     setSlide(null);
     freeHitsRef.current = 10;
-  };
-
-  const resetBreaker = () => {
-    if (!tripped) return;
-    breakerEventsRef.current = [];
-    setTripped(false);
-    playClick();
-    if (powered && plugged) {
-      idRef.current += 1;
-      setFlash(idRef.current);
-      playStatic();
-      showOsd("power restored");
-    }
   };
 
   // warm the glitch clips so they start instantly on the first channel change
@@ -1471,11 +1441,6 @@ export default function CrtHome() {
     return () => window.clearTimeout(id);
   }, [transition, completeTransition]);
 
-  // vertical hold is motion, so drop it if the preference flips mid-roll
-  useEffect(() => {
-    if (reducedMotion) setVHold(false);
-  }, [reducedMotion]);
-
   // cutting power collapses the picture to a line and a dot before the tube goes dark
   useEffect(() => {
     const prev = prevOnRef.current;
@@ -1592,13 +1557,6 @@ export default function CrtHome() {
         slapTV();
         return;
       }
-      if (event.key === "v" || event.key === "V") {
-        if (!energized || broken) return;
-        event.preventDefault();
-        if (vHold) fixVHold();
-        else startVHold();
-        return;
-      }
       if (event.key === "m" || event.key === "M") {
         event.preventDefault();
         toggleMuted();
@@ -1622,9 +1580,6 @@ export default function CrtHome() {
     broken,
     transition,
     source,
-    vHold,
-    fixVHold,
-    startVHold,
   ]);
 
   const incomingAnim = slide
@@ -1638,7 +1593,7 @@ export default function CrtHome() {
   const liveText = !plugged
     ? "tv unplugged. drag the plug to an outlet, or press 1 to 5 to tune in."
     : tripped
-      ? "surge protector tripped. press the reset breaker on the strip."
+      ? "surge protector tripped. press the power switch to reset it."
       : !powered
         ? "tv off."
         : broken
@@ -1685,9 +1640,8 @@ export default function CrtHome() {
       />
 
       <p id="crt-help" className="sr-only">
-        keyboard shortcuts: press 1 to 5 to plug the tv into an outlet, s to slap the tv, v to
-        toggle vertical hold, m to mute sound, space or up and down to change channel, and left or
-        right for the home stats.
+        keyboard shortcuts: press 1 to 5 to plug the tv into an outlet, s to slap the tv, m to mute
+        sound, space or up and down to change channel, and left or right for the home stats.
       </p>
       <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {liveText}
@@ -1734,7 +1688,7 @@ export default function CrtHome() {
         <nav
           ref={cordRef}
           aria-label="site"
-          className="ml-auto flex items-center gap-0.5 rounded-[0.75rem] border border-line bg-[linear-gradient(180deg,#2c3542_0%,#1a212b_45%,#0e131a_100%)] p-1 shadow-[0_3px_0_#04070a,0_16px_34px_-14px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.14),inset_0_-2px_4px_rgba(0,0,0,.5)] sm:gap-1.5 sm:p-1.5"
+          className="ml-auto flex items-center gap-1 rounded-[0.75rem] border border-line bg-[linear-gradient(180deg,#2c3542_0%,#1a212b_45%,#0e131a_100%)] p-1 shadow-[0_3px_0_#04070a,0_16px_34px_-14px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.14),inset_0_-2px_4px_rgba(0,0,0,.5)] sm:gap-1.5 sm:p-1.5"
         >
           {OUTLETS.map((item, i) => {
             const blocked = item.key === "friends";
@@ -1824,9 +1778,11 @@ export default function CrtHome() {
           <button
             type="button"
             onClick={togglePower}
-            aria-label={powered ? "turn tv off" : "turn tv on"}
+            aria-label={
+              tripped ? "reset breaker and turn tv on" : powered ? "turn tv off" : "turn tv on"
+            }
             aria-pressed={powered}
-            title="power"
+            title={tripped ? "reset breaker" : "power"}
             className="flex h-9 w-6 shrink-0 items-center justify-center rounded-[5px] border border-[#3f3d38] bg-[linear-gradient(180deg,#3a3936,#1d1c1a)] p-[2px] shadow-[inset_0_2px_3px_rgba(0,0,0,.8),0_1px_0_rgba(255,255,255,.2)] sm:h-11 sm:w-7"
           >
             <span
@@ -1837,29 +1793,6 @@ export default function CrtHome() {
               }`}
             >
               {powered ? "I" : "O"}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={resetBreaker}
-            disabled={!tripped}
-            aria-label={tripped ? "reset the tripped breaker" : "breaker ok"}
-            title={tripped ? "reset breaker" : "breaker"}
-            className={`flex h-9 w-[1.1rem] shrink-0 items-center justify-center rounded-[4px] border p-[2px] transition-colors sm:h-11 sm:w-5 ${
-              tripped
-                ? "cursor-pointer border-[#7f1d1d] bg-[linear-gradient(180deg,#3a1b1b,#1d0d0d)] shadow-[0_0_12px_rgba(248,113,113,.55),inset_0_2px_3px_rgba(0,0,0,.8)]"
-                : "cursor-default border-[#3f3d38] bg-[linear-gradient(180deg,#33322f,#1d1c1a)] shadow-[inset_0_2px_3px_rgba(0,0,0,.8),0_1px_0_rgba(255,255,255,.14)]"
-            }`}
-          >
-            <span
-              className={`grid h-full w-full place-items-center rounded-[3px] font-mono text-[0.42rem] font-bold transition-all duration-200 sm:text-[0.5rem] ${
-                tripped
-                  ? "-translate-y-[2px] bg-[linear-gradient(180deg,#ff6b5e_0%,#e02424_55%,#a80f0f_100%)] text-white shadow-[0_0_10px_rgba(248,113,113,.8),inset_0_1px_0_rgba(255,255,255,.45)]"
-                  : "bg-[linear-gradient(180deg,#7a1c1c,#3a0b0b)] text-red-200/35 shadow-[inset_0_1px_2px_rgba(0,0,0,.6)]"
-              }`}
-            >
-              R
             </span>
           </button>
         </nav>
@@ -1992,11 +1925,7 @@ export default function CrtHome() {
               title="slap it"
               className="relative aspect-[4/3] cursor-pointer overflow-hidden rounded-[1.5rem] border-[5px] border-[#04070a] bg-[radial-gradient(120%_120%_at_50%_38%,#0d141c_0%,#070b10_68%,#030508_100%)] shadow-[inset_0_0_60px_18px_rgba(0,0,0,.75)] [container-type:inline-size] animate-[mock-crt-on_.7s_ease-out_both] sm:rounded-[1.9rem] sm:border-[7px]"
             >
-              <div
-                className={`absolute inset-0 ${
-                  collapse ? "crt-collapse" : vHoldActive ? "crt-vhold" : ""
-                }`}
-              >
+              <div className={`absolute inset-0 ${collapse ? "crt-collapse" : ""}`}>
                 {photo && lit ? (
                   <>
                     <img
@@ -2144,13 +2073,6 @@ export default function CrtHome() {
                 </div>
               </div>
 
-              {vHoldActive ? (
-                <div
-                  aria-hidden
-                  className="crt-vhold-bar pointer-events-none absolute inset-x-0 z-[15]"
-                />
-              ) : null}
-
               {screensaver && on && !broken && !transition ? (
                 <>
                   <div
@@ -2225,16 +2147,10 @@ export default function CrtHome() {
               ) : null}
             </div>
 
-            {/* bottom casing: not a slap trigger, except to lock the picture */}
+            {/* bottom casing: not a slap trigger */}
             <div
-              onClick={(e) => {
-                e.stopPropagation();
-                if (vHold) fixVHold();
-              }}
-              title={vHold ? "slap the bottom to lock the picture" : undefined}
-              className={`flex items-center justify-between gap-3 px-2 pb-0.5 pt-3 sm:px-3 sm:pt-4 ${
-                vHold ? "cursor-pointer" : "cursor-default"
-              }`}
+              onClick={(e) => e.stopPropagation()}
+              className="flex cursor-default items-center justify-between gap-3 px-2 pb-0.5 pt-3 sm:px-3 sm:pt-4"
             >
               <div className="flex items-center gap-2.5">
                 <span

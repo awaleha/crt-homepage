@@ -141,11 +141,11 @@ the rest is css and svg: scanlines, vignette, noise, a radial ambient glow tinte
 the current channel, a sticky note that changes colour with the channel, and the cable
 routed as one stroked path measured with a `ResizeObserver`. a few smaller rituals sit
 in the same component: slapping a plugged-in set that is switched off flickers it back
-on; slapping the top of the casing knocks the vertical hold loose until the bottom
-casing is slapped; cutting power collapses the picture to a bright line and a dot
-before the tube goes dark; leaving the tv alone lets a logo bounce across the glass;
+on; cutting power collapses the picture to a bright line and a dot before the tube goes
+dark; leaving the tv alone lets a logo bounce across the glass;
 the dangling plug swings on its cord; and plugging in five times inside four seconds
-trips a breaker on the strip that has to be reset by hand. slap the tv after ten free hits on
+trips a breaker that flips the strip's power switch off until it is pressed again. slap
+the tv after ten free hits on
 a channel and there is a one in twenty chance the glass breaks: internals, facets,
 smoke, and a reset button that rises out of the set after twenty seconds. the red power
 switch does nothing while the glass is broken, by design.
@@ -153,8 +153,7 @@ switch does nothing while the glass is broken, by design.
 ## accessibility and honesty
 
 the outlet strip is a real nav with buttons, labels, and pressed state. the tv screen
-becomes a focusable button when it has no links inside it, `s` slaps from anywhere, and
-`v` toggles vertical hold.
+becomes a focusable button when it has no links inside it, and `s` slaps from anywhere.
 a polite live region announces the active channel and its content, the keep-out message
 uses an assertive one, and copying a contact link on mobile announces through a status
 region. there is a mute button in the corner, a `<noscript>` page with the name, role,
@@ -173,9 +172,8 @@ sample data in the code, not presented as live telemetry.
   nav bar, and that is the point: the site is a place, not a menu.
 - **audio is opt out, not forced.** sounds are short, preloaded, and muted globally from
   one corner button that remembers the choice.
-- **motion is optional.** glitch clips, slap shove, tape wiggle, vertical hold, the
-  power-off collapse, the idle logo, plug swing, and the hint pulse all have a
-  reduced-motion path.
+- **motion is optional.** glitch clips, slap shove, tape wiggle, the power-off collapse,
+  the idle logo, plug swing, and the hint pulse all have a reduced-motion path.
 - **no component library.** the whole thing is native elements, a few small
   components, and tokens in `globals.css`.
 
