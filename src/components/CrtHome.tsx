@@ -947,8 +947,7 @@ export default function CrtHome() {
 
   const slapTV = useCallback(
     (point?: { clientX: number; clientY: number }) => {
-      if (transition || broken) return;
-      if (!energized) return;
+      if (transition || broken || !on) return;
       const el = tvRef.current;
       let frac = 0.5;
       let fracY = 0.4;
@@ -990,14 +989,6 @@ export default function CrtHome() {
           );
         }
       }
-      // a slap wakes a powered tv that is switched off
-      if (!tvOn) {
-        playSlap();
-        setTvOn(true);
-        idRef.current += 1;
-        setFlash(idRef.current);
-        return;
-      }
       if (source === "home") {
         changeItem(1);
         setSlide(null);
@@ -1019,7 +1010,7 @@ export default function CrtHome() {
         }
       }
     },
-    [source, changeItem, transition, broken, energized, tvOn, playSlap, playBreak],
+    [source, changeItem, transition, broken, on, playSlap, playBreak],
   );
 
   const toggleStripPower = () => {
@@ -1564,7 +1555,7 @@ export default function CrtHome() {
         return;
       }
       if (event.key === "s" || event.key === "S") {
-        if (!energized || broken || transition) return;
+        if (!on || broken || transition) return;
         event.preventDefault();
         slapTV();
         return;
@@ -1588,7 +1579,6 @@ export default function CrtHome() {
     selectOutlet,
     toggleMuted,
     on,
-    energized,
     broken,
     transition,
     source,
