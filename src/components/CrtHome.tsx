@@ -2243,10 +2243,6 @@ export default function CrtHome() {
                 className="pointer-events-none absolute inset-0 z-20 opacity-[0.2] mix-blend-multiply grayscale"
                 style={{ backgroundImage: NOISE_BG, backgroundSize: "160px 120px" }}
               />
-              <div
-                aria-hidden
-                className="pointer-events-none absolute -left-10 -top-1/3 z-20 h-[55%] w-[65%] -rotate-12 rounded-full bg-white/[0.09] blur-2xl"
-              />
 
               {/* 0.15s glitch clip, then the ending channel appears */}
               {transition && !reducedMotion ? (
