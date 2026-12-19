@@ -604,77 +604,76 @@ function StickyNote({
   return (
     <div
       data-sticky-note={active ? "1" : undefined}
-      className={`select-none -rotate-[5deg] ${compact ? "w-32" : "w-44"} ${
-        burning ? "crt-note-burn" : ""
-      }`}
+      className={`relative select-none -rotate-[5deg] ${compact ? "w-32" : "w-44"}`}
     >
-      <div
-        className="relative"
-        style={{
-          filter: "drop-shadow(0 18px 24px rgba(0,0,0,.6)) drop-shadow(0 3px 4px rgba(0,0,0,.35))",
-        }}
-      >
+      <div className={burning ? "crt-note-burn" : ""}>
         <div
-          className={`relative ${compact ? "p-2.5 pb-6" : "p-4 pb-9"}`}
+          className="relative"
           style={{
-            clipPath:
-              "polygon(0% 1.6%, 9% 0.2%, 23% 1.4%, 39% 0.3%, 55% 1.5%, 72% 0.4%, 88% 1.6%, 100% 0.7%, 99.3% 22%, 100% 44%, 99.2% 66%, 100% 84%, 99.7% 100%, 90% 97.2%, 76% 98.9%, 61% 96.4%, 45% 99.2%, 30% 96.6%, 15% 99.4%, 2.2% 97.6%, 0.7% 78%, 0% 55%, 0.8% 32%)",
-            background: `linear-gradient(168deg, color-mix(in srgb, ${color} 38%, #fffdf0) 0%, color-mix(in srgb, ${color} 58%, #f6efcf) 52%, color-mix(in srgb, ${color} 46%, #d2caa0) 100%)`,
+            filter:
+              "drop-shadow(0 18px 24px rgba(0,0,0,.6)) drop-shadow(0 3px 4px rgba(0,0,0,.35))",
           }}
         >
           <div
-            className="pointer-events-none absolute inset-0 opacity-[0.18] mix-blend-multiply"
-            style={{ backgroundImage: NOISE_BG, backgroundSize: "120px 90px" }}
-          />
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-3 bg-[linear-gradient(180deg,rgba(255,255,255,.45),transparent)]" />
-          <div className="pointer-events-none absolute inset-x-1 top-[30%] h-px -rotate-[1.2deg] bg-black/10 shadow-[0_1px_0_rgba(255,255,255,.4)]" />
-          <div className="relative">
-            <span
-              className={`-ml-1 block -rotate-2 font-bold leading-[0.78] text-[#b91c1c] ${compact ? "text-[1.55rem]" : "text-[2.2rem]"}`}
-              style={hand}
-            >
-              Give it a
-            </span>
-            <span
-              className={`-ml-1 block rotate-[1.5deg] font-bold leading-[0.9] text-[#b91c1c] ${compact ? "text-[1.55rem]" : "text-[2.2rem]"}`}
-              style={hand}
-            >
-              whack!!
-            </span>
-            <svg
-              viewBox="0 0 120 10"
-              className={`-rotate-1 ${compact ? "mt-0.5 h-2 w-16" : "mt-0.5 h-2.5 w-28"}`}
-              fill="none"
-              aria-hidden
-            >
-              <path
-                d="M 3 6 C 22 1.5, 42 8.5, 62 4.5 C 80 1.5, 100 7, 117 4"
-                stroke="#b91c1c"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                opacity="0.75"
-              />
-            </svg>
-            <span
-              className={`mt-0.5 block -rotate-2 pr-1 text-right font-bold leading-none text-[#b91c1c] ${compact ? "text-[1.3rem]" : "text-[1.9rem]"}`}
-              style={hand}
-            >
-              -Awale
-            </span>
-          </div>
-          <span
-            className={`pointer-events-none absolute bottom-0 right-0 ${compact ? "size-5" : "size-7"}`}
+            className={`relative ${compact ? "p-2.5 pb-6" : "p-4 pb-9"}`}
             style={{
-              clipPath: "polygon(100% 0, 100% 100%, 0 100%)",
-              background: `linear-gradient(135deg, color-mix(in srgb, ${color} 30%, #fffdf0) 0%, color-mix(in srgb, ${color} 62%, #b6ad7c) 60%, color-mix(in srgb, ${color} 40%, #6f6748) 100%)`,
-              boxShadow: "-3px -3px 6px rgba(0,0,0,.25)",
+              clipPath:
+                "polygon(0% 1.6%, 9% 0.2%, 23% 1.4%, 39% 0.3%, 55% 1.5%, 72% 0.4%, 88% 1.6%, 100% 0.7%, 99.3% 22%, 100% 44%, 99.2% 66%, 100% 84%, 99.7% 100%, 90% 97.2%, 76% 98.9%, 61% 96.4%, 45% 99.2%, 30% 96.6%, 15% 99.4%, 2.2% 97.6%, 0.7% 78%, 0% 55%, 0.8% 32%)",
+              background: `linear-gradient(168deg, color-mix(in srgb, ${color} 38%, #fffdf0) 0%, color-mix(in srgb, ${color} 58%, #f6efcf) 52%, color-mix(in srgb, ${color} 46%, #d2caa0) 100%)`,
             }}
-          />
-          {burning ? (
-            <div aria-hidden className="crt-note-flame pointer-events-none absolute inset-0 z-10" />
-          ) : null}
+          >
+            <div
+              className="pointer-events-none absolute inset-0 opacity-[0.18] mix-blend-multiply"
+              style={{ backgroundImage: NOISE_BG, backgroundSize: "120px 90px" }}
+            />
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-3 bg-[linear-gradient(180deg,rgba(255,255,255,.45),transparent)]" />
+            <div className="pointer-events-none absolute inset-x-1 top-[30%] h-px -rotate-[1.2deg] bg-black/10 shadow-[0_1px_0_rgba(255,255,255,.4)]" />
+            <div className="relative">
+              <span
+                className={`-ml-1 block -rotate-2 font-bold leading-[0.78] text-[#b91c1c] ${compact ? "text-[1.55rem]" : "text-[2.2rem]"}`}
+                style={hand}
+              >
+                Give it a
+              </span>
+              <span
+                className={`-ml-1 block rotate-[1.5deg] font-bold leading-[0.9] text-[#b91c1c] ${compact ? "text-[1.55rem]" : "text-[2.2rem]"}`}
+                style={hand}
+              >
+                whack!!
+              </span>
+              <svg
+                viewBox="0 0 120 10"
+                className={`-rotate-1 ${compact ? "mt-0.5 h-2 w-16" : "mt-0.5 h-2.5 w-28"}`}
+                fill="none"
+                aria-hidden
+              >
+                <path
+                  d="M 3 6 C 22 1.5, 42 8.5, 62 4.5 C 80 1.5, 100 7, 117 4"
+                  stroke="#b91c1c"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  opacity="0.75"
+                />
+              </svg>
+              <span
+                className={`mt-0.5 block -rotate-2 pr-1 text-right font-bold leading-none text-[#b91c1c] ${compact ? "text-[1.3rem]" : "text-[1.9rem]"}`}
+                style={hand}
+              >
+                -Awale
+              </span>
+            </div>
+            <span
+              className={`pointer-events-none absolute bottom-0 right-0 ${compact ? "size-5" : "size-7"}`}
+              style={{
+                clipPath: "polygon(100% 0, 100% 100%, 0 100%)",
+                background: `linear-gradient(135deg, color-mix(in srgb, ${color} 30%, #fffdf0) 0%, color-mix(in srgb, ${color} 62%, #b6ad7c) 60%, color-mix(in srgb, ${color} 40%, #6f6748) 100%)`,
+                boxShadow: "-3px -3px 6px rgba(0,0,0,.25)",
+              }}
+            />
+          </div>
         </div>
       </div>
+      {burning ? <div aria-hidden className="crt-note-flame" /> : null}
     </div>
   );
 }
@@ -709,7 +708,7 @@ function PsKeypad({ onKey }: { onKey: () => void }) {
     { label: "x", color: "#6fb2ff", shape: "cross" },
   ];
   return (
-    <div className="grid grid-cols-2 gap-1.5 rounded-[0.7rem] border border-line bg-[linear-gradient(180deg,#1a212b,#0b1016)] p-2 shadow-[0_14px_30px_-14px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)]">
+    <div className="grid w-max shrink-0 grid-cols-2 gap-1.5 rounded-[0.7rem] border border-line bg-[linear-gradient(180deg,#1a212b,#0b1016)] p-2 shadow-[0_14px_30px_-14px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)]">
       {buttons.map((b) => (
         <button
           key={b.label}
@@ -1233,7 +1232,7 @@ export default function CrtHome() {
     noteBurnTimerRef.current = window.setTimeout(() => {
       setNoteBurning(false);
       setNoteGone(true);
-    }, 900);
+    }, 600);
   }, [noteBurning, noteGone, playFlame]);
 
   const onNotePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -1601,6 +1600,7 @@ export default function CrtHome() {
     const fl = new Audio("/mock/sounds/flame.wav");
     fl.preload = "auto";
     fl.volume = 0.85;
+    fl.playbackRate = 1.5;
     flameAudioRef.current = fl;
     keyAudiosRef.current = [1, 2, 3, 4].map((n) => {
       const k = new Audio(`/mock/sounds/key-${n}.wav`);
@@ -2146,23 +2146,29 @@ export default function CrtHome() {
 
       <div className="relative z-10 flex flex-1 px-4 py-6 sm:px-8">
         <div className="relative m-auto flex w-full max-w-[54rem] flex-col items-center gap-6 sm:flex-row sm:items-end sm:justify-center sm:gap-3">
-          {/* sticky note + keypad on the wall to the left of the tv */}
-          <div className="absolute right-full top-16 z-20 mr-8 hidden flex-col items-center gap-4 xl:flex">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                clickNote();
-              }}
-              disabled={noteGone || noteBurning}
-              aria-label="sticky note"
-              className={`cursor-pointer border-0 bg-transparent p-0 ${
-                noteFallen || noteGone ? "pointer-events-none invisible" : ""
-              }`}
-            >
-              <StickyNote color={accent} burning={noteBurning} active={!noteFallen && !noteGone} />
-            </button>
-            <PsKeypad onKey={playKey} />
+          {/* sticky note covering the keypad on the wall to the left of the tv */}
+          <div className="absolute right-full top-16 z-20 mr-8 hidden items-center justify-center xl:flex">
+            <div className="relative flex items-center justify-center">
+              <PsKeypad onKey={playKey} />
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  clickNote();
+                }}
+                disabled={noteGone || noteBurning}
+                aria-label="sticky note"
+                className={`absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 cursor-pointer border-0 bg-transparent p-0 ${
+                  noteFallen || noteGone ? "pointer-events-none invisible" : ""
+                }`}
+              >
+                <StickyNote
+                  color={accent}
+                  burning={noteBurning}
+                  active={!noteFallen && !noteGone}
+                />
+              </button>
+            </div>
           </div>
 
           {/* TV set */}
@@ -2486,7 +2492,8 @@ export default function CrtHome() {
 
           {/* one-button remote + compact sticky note on mobile */}
           <div className="flex shrink-0 items-center justify-center gap-5 sm:contents">
-            <div className="flex shrink-0 flex-col items-center gap-3 sm:hidden">
+            <div className="relative flex shrink-0 items-center justify-center sm:hidden">
+              <PsKeypad onKey={playKey} />
               <button
                 type="button"
                 onClick={(e) => {
@@ -2495,7 +2502,7 @@ export default function CrtHome() {
                 }}
                 disabled={noteGone || noteBurning}
                 aria-label="sticky note"
-                className={`cursor-pointer border-0 bg-transparent p-0 ${
+                className={`absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 cursor-pointer border-0 bg-transparent p-0 ${
                   noteFallen || noteGone ? "pointer-events-none invisible" : ""
                 }`}
               >
@@ -2506,7 +2513,6 @@ export default function CrtHome() {
                   active={!noteFallen && !noteGone}
                 />
               </button>
-              <PsKeypad onKey={playKey} />
             </div>
             <div className="flex shrink-0 items-center justify-center rounded-[1.5rem] border border-line bg-[linear-gradient(180deg,#1a212b,#0b1016)] p-3 shadow-[0_20px_40px_-18px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)]">
               <button
