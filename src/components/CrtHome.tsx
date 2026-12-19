@@ -685,9 +685,21 @@ function StickyNote({
 function LeverSwitch({ onPull }: { onPull: () => void }) {
   const [pulled, setPulled] = useState(false);
   return (
-    <div className="relative flex h-[108px] w-[98px] shrink-0 items-center justify-center rounded-[0.55rem] border border-[#4f5a68] bg-[linear-gradient(180deg,#2b343f,#141a21)] shadow-[0_14px_30px_-14px_rgba(0,0,0,.95),inset_0_1px_0_rgba(255,255,255,.12),inset_0_-2px_5px_rgba(0,0,0,.6)]">
-      <span className="absolute left-[7px] top-1/2 grid h-9 w-8 -translate-y-1/2 place-items-center rounded-[5px] border border-black/70 bg-[linear-gradient(180deg,#5a6470,#232a33)] shadow-[inset_0_1px_0_rgba(255,255,255,.22),0_2px_3px_rgba(0,0,0,.65)]">
-        <span className="size-3.5 rounded-full bg-[#080c11] shadow-[inset_0_1px_0_rgba(255,255,255,.3)]" />
+    <div className="relative flex h-[108px] w-[98px] shrink-0 items-center justify-center overflow-hidden rounded-[0.55rem] border border-[#5a6572] bg-[linear-gradient(180deg,#4d5866_0%,#333c48_45%,#1d242d_100%)] shadow-[0_14px_30px_-14px_rgba(0,0,0,.95),inset_0_1px_0_rgba(255,255,255,.16),inset_0_-2px_5px_rgba(0,0,0,.55)]">
+      {/* embossed cover rings */}
+      <span className="pointer-events-none absolute -right-[18px] top-1/2 size-[78px] -translate-y-1/2 rounded-full border border-black/25 shadow-[inset_0_1px_0_rgba(255,255,255,.16),0_1px_0_rgba(255,255,255,.08)]" />
+      <span className="pointer-events-none absolute -right-[5px] top-1/2 size-[52px] -translate-y-1/2 rounded-full border border-black/25 shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_1px_0_rgba(255,255,255,.07)]" />
+      {/* faceplate seam */}
+      <span className="pointer-events-none absolute inset-[5px] rounded-[0.35rem] border border-white/[0.07] shadow-[inset_0_1px_0_rgba(255,255,255,.08)]" />
+      {/* cover bolt */}
+      <span className="pointer-events-none absolute bottom-[7px] right-[7px] grid size-[11px] place-items-center rounded-full border border-black/70 bg-[radial-gradient(circle_at_35%_30%,#8994a2,#3b444f_65%,#1a2028)] shadow-[inset_0_1px_0_rgba(255,255,255,.3),0_1px_1px_rgba(0,0,0,.6)]">
+        <span className="h-[1px] w-[6px] rotate-[35deg] rounded bg-black/65" />
+      </span>
+      {/* black pivot cam */}
+      <span className="pointer-events-none absolute left-[6px] top-1/2 grid h-[42px] w-[30px] -translate-y-1/2 place-items-center rounded-[4px] border border-black/80 bg-[linear-gradient(180deg,#232a33,#090d12)] shadow-[inset_0_1px_0_rgba(255,255,255,.14),0_2px_4px_rgba(0,0,0,.65)]">
+        <span className="absolute inset-x-[4px] top-[5px] h-[1.5px] rounded bg-white/10" />
+        <span className="absolute inset-x-[4px] bottom-[5px] h-[1.5px] rounded bg-black/70" />
+        <span className="size-[12px] rounded-full border border-black/80 bg-[radial-gradient(circle_at_35%_30%,#6f7a87,#2a323c_70%)] shadow-[inset_0_1px_0_rgba(255,255,255,.25)]" />
       </span>
       <button
         type="button"
@@ -700,15 +712,19 @@ function LeverSwitch({ onPull }: { onPull: () => void }) {
           setPulled(true);
           onPull();
         }}
-        className="absolute inset-0 cursor-pointer rounded-[0.55rem] disabled:cursor-default"
+        className="absolute inset-0 z-10 cursor-pointer rounded-[0.55rem] disabled:cursor-default"
       >
         <span
-          className={`absolute left-[22px] top-1/2 block h-[14px] w-[56px] origin-left -translate-y-1/2 rounded-r-[4px] border border-black/70 bg-[linear-gradient(180deg,#dfe6ee_0%,#8a95a3_42%,#3e4854_100%)] shadow-[0_3px_6px_rgba(0,0,0,.7)] ${
+          className={`absolute left-[20px] top-1/2 block h-[16px] w-[60px] origin-left -translate-y-1/2 ${
             pulled ? "crt-lever-pulled" : ""
           }`}
           style={pulled ? undefined : { transform: "rotate(-45deg)" }}
         >
-          <span className="absolute -right-3 top-1/2 h-[26px] w-[26px] -translate-y-1/2 rounded-full border border-black/70 bg-[radial-gradient(circle_at_35%_30%,#ff8579_0%,#dc2626_55%,#7f1d1d_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,.5),0_3px_5px_rgba(0,0,0,.65)]" />
+          <span className="absolute left-0 top-1/2 h-[19px] w-[16px] -translate-y-1/2 rounded-[3px] border border-black/80 bg-[linear-gradient(180deg,#2b333c,#090d12)] shadow-[inset_0_1px_0_rgba(255,255,255,.16)]" />
+          <span className="absolute left-[10px] top-1/2 h-[15px] w-[50px] -translate-y-1/2 rounded-l-[3px] rounded-r-[8px] border border-[#7c2d12]/70 bg-[linear-gradient(180deg,#ff8a5c_0%,#ef5a27_45%,#b53a14_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,.42),0_2px_4px_rgba(0,0,0,.55)]">
+            <span className="absolute left-[7px] top-1/2 size-[4px] -translate-y-1/2 rounded-full bg-[#3a160a] shadow-[inset_0_1px_0_rgba(255,255,255,.2)]" />
+            <span className="absolute inset-x-[8px] top-[3px] h-[1.5px] rounded bg-white/25" />
+          </span>
         </span>
       </button>
     </div>
@@ -1969,8 +1985,8 @@ export default function CrtHome() {
         </button>
       ) : null}
 
-      <div className="relative z-10 flex flex-1 px-4 py-6 sm:px-8">
-        <div className="relative m-auto flex w-full max-w-[54rem] flex-col items-center gap-6 sm:flex-row sm:items-end sm:justify-center sm:gap-3">
+      <div className="relative z-10 flex flex-1 px-4 py-6 sm:px-8 xl:py-4">
+        <div className="relative m-auto flex w-full max-w-[54rem] flex-col items-center gap-6 sm:flex-row sm:items-end sm:justify-center sm:gap-3 xl:max-w-[60rem]">
           {/* sticky note covering the keypad, docked beside the tv on desktop */}
           <div className="crt-note-dock absolute top-[48px] z-20 hidden xl:block">
             <div className="relative flex h-[156px] w-44 items-center justify-center">
@@ -1990,7 +2006,7 @@ export default function CrtHome() {
             ref={tvRef}
             onClick={(e) => slapTV(e)}
             title="slap it"
-            className="relative z-10 w-full max-w-[calc(100%-3rem)] origin-bottom cursor-pointer rounded-[1.8rem] border border-line bg-[linear-gradient(180deg,#1c232d_0%,#11161e_45%,#0a0e14_100%)] p-2.5 shadow-[0_40px_90px_-24px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)] sm:max-w-[46rem] sm:rounded-[2.2rem] sm:p-4"
+            className="relative z-10 w-full max-w-[calc(100%-3rem)] origin-bottom cursor-pointer rounded-[1.8rem] border border-line bg-[linear-gradient(180deg,#1c232d_0%,#11161e_45%,#0a0e14_100%)] p-2.5 shadow-[0_40px_90px_-24px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)] sm:max-w-[46rem] sm:rounded-[2.2rem] sm:p-4 xl:max-w-[50.6rem]"
           >
             <div
               ref={screenRef}
@@ -2167,21 +2183,26 @@ export default function CrtHome() {
               {/* CRT overlays */}
               <div
                 aria-hidden
-                className="pointer-events-none absolute inset-0 z-20 bg-[repeating-linear-gradient(0deg,rgba(0,0,0,0.24)_0px,rgba(0,0,0,0.24)_1px,transparent_1px,transparent_3px)]"
+                className="pointer-events-none absolute inset-0 z-20 bg-[repeating-linear-gradient(0deg,rgba(0,0,0,0.4)_0px,rgba(0,0,0,0.4)_1px,transparent_1px,transparent_3px)]"
               />
               <div
                 aria-hidden
-                className="pointer-events-none absolute inset-0 z-20 bg-[radial-gradient(110%_90%_at_50%_45%,transparent_55%,rgba(0,0,0,.5)_100%)] shadow-[inset_0_0_70px_22px_rgba(0,0,0,.8)]"
+                className="pointer-events-none absolute inset-0 z-20 bg-[radial-gradient(105%_85%_at_50%_45%,transparent_42%,rgba(0,0,0,.68)_100%)] shadow-[inset_0_0_95px_34px_rgba(0,0,0,.9)]"
               />
               <div
                 aria-hidden
-                className="pointer-events-none absolute inset-0 z-20 opacity-[0.12] mix-blend-multiply grayscale"
+                className="pointer-events-none absolute inset-0 z-20 opacity-[0.2] mix-blend-multiply grayscale"
                 style={{ backgroundImage: NOISE_BG, backgroundSize: "160px 120px" }}
               />
               <div
                 aria-hidden
-                className="pointer-events-none absolute -left-10 -top-1/3 z-20 h-[55%] w-[65%] -rotate-12 rounded-full bg-white/[0.05] blur-2xl"
+                className="pointer-events-none absolute -left-10 -top-1/3 z-20 h-[55%] w-[65%] -rotate-12 rounded-full bg-white/[0.09] blur-2xl"
               />
+              <div
+                aria-hidden
+                className="crt-scanbar pointer-events-none absolute inset-x-0 z-20"
+              />
+              <div aria-hidden className="crt-flicker pointer-events-none absolute inset-0 z-20" />
 
               {/* 0.15s glitch clip, then the ending channel appears */}
               {transition && !reducedMotion ? (

@@ -495,7 +495,70 @@
   }
 }
 .crt-note-dock {
-  right: calc(100% + clamp(12px, 50vw - 624px, 206px));
+  right: calc(100% + clamp(-40px, 50vw - 672px, 198px));
+}
+@keyframes crt-scanbar {
+  0% {
+    top: -24%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.85;
+  }
+  90% {
+    opacity: 0.85;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+.crt-scanbar {
+  height: 24%;
+  opacity: 0;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    rgba(255, 255, 255, 0.08) 42%,
+    rgba(255, 255, 255, 0.16) 50%,
+    rgba(255, 255, 255, 0.08) 58%,
+    transparent
+  );
+  mix-blend-mode: screen;
+  animation: crt-scanbar 6.5s linear infinite;
+  will-change: top, opacity;
+}
+@keyframes crt-flicker {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  3% {
+    opacity: 1;
+  }
+  7% {
+    opacity: 0;
+  }
+  11% {
+    opacity: 0.55;
+  }
+  15% {
+    opacity: 0;
+  }
+  54% {
+    opacity: 0;
+  }
+  57% {
+    opacity: 0.8;
+  }
+  61% {
+    opacity: 0;
+  }
+}
+.crt-flicker {
+  opacity: 0;
+  background: rgba(215, 242, 255, 0.045);
+  animation: crt-flicker 3.1s steps(1) infinite;
 }
 @keyframes crt-lever-pull {
   0% {
