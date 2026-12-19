@@ -2223,16 +2223,9 @@ export default function CrtHome() {
                 <span
                   aria-hidden
                   className={`size-1.5 rounded-full ${
-                    on && !broken ? "bg-green shadow-[0_0_8px_var(--color-green)]" : "bg-line"
+                    on && !broken ? "bg-cyan shadow-[0_0_8px_var(--color-cyan)]" : "bg-line"
                   }`}
                 />
-                <span
-                  className={`rounded-[3px] border border-line/80 bg-black/30 px-2 py-0.5 font-display text-[0.72rem] font-bold tracking-tight sm:text-[0.85rem] ${
-                    on && !broken ? "text-text/85" : "text-mute/60"
-                  }`}
-                >
-                  stygai status
-                </span>
               </div>
               <div
                 aria-hidden
