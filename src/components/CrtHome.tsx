@@ -1708,7 +1708,6 @@ export default function CrtHome() {
             const blocked = item.key === "friends";
             const active = plugged && plugOutlet === i;
             const over = dragOver === i;
-            const showHint = !plugged && !dragging && lastOutletRef.current === i;
             const socketShadow = over
               ? "shadow-[inset_0_2px_6px_rgba(0,0,0,.9),0_0_0_2px_var(--color-cyan),0_0_16px_rgba(34,211,238,.55)]"
               : "shadow-[inset_0_2px_6px_rgba(0,0,0,.9),0_1px_0_rgba(255,255,255,.08)] group-hover:shadow-[inset_0_2px_6px_rgba(0,0,0,.9),0_0_0_1.5px_rgba(34,211,238,.5)]";
@@ -1761,12 +1760,6 @@ export default function CrtHome() {
                     aria-hidden
                     className="absolute bottom-[0.34rem] left-1/2 size-[4.5px] -translate-x-1/2 rounded-full bg-[#010305] shadow-[inset_0_1px_0_rgba(255,255,255,.08),0_0_0_0.5px_rgba(255,255,255,.14)] sm:bottom-[0.4rem]"
                   />
-                  {showHint ? (
-                    <span
-                      aria-hidden
-                      className="crt-hint pointer-events-none absolute -inset-2 z-10 rounded-[10px]"
-                    />
-                  ) : null}
                 </span>
                 {blocked ? (
                   <span
@@ -1898,13 +1891,6 @@ export default function CrtHome() {
           <span className="pointer-events-none absolute -bottom-[0.45rem] left-1/2 flex h-[0.55rem] w-[1.15rem] -translate-x-1/2 flex-col items-center justify-end gap-[1px] rounded-b-[5px] border border-[#3f4956] border-t-0 bg-[linear-gradient(180deg,#1b222b,#0a0e14)] px-[2px] pb-[1px] shadow-[inset_0_-1px_0_rgba(255,255,255,.08),0_2px_0_#04070a]">
             <span className="h-[1.5px] w-full rounded bg-black/70" />
           </span>
-          {!plugged && !dragging ? (
-            <span
-              aria-hidden
-              className="crt-hint pointer-events-none absolute -inset-3 z-10 rounded-[14px]"
-              style={{ animationDelay: "0.4s" }}
-            />
-          ) : null}
         </button>
       ) : null}
 

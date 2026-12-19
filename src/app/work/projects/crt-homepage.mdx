@@ -19,9 +19,8 @@ changed is the front door. instead of a hero and a list of links, the root rende
 television, a single cyan cable, and a surge protector with five outlets: home, work,
 about, friends, gallery.
 
-the tv starts unplugged. the home outlet and plug pulse faintly until the plug is
-dragged in, clicked, or selected with the number keys. after that the outlets are the
-navigation:
+the tv starts unplugged until the plug is dragged in, clicked, or selected with the
+number keys. after that the outlets are the navigation:
 
 - **home** is the system story channel: one stat per screen, with left and right
   changing the stat inside the story and the remote changing the story.
@@ -177,7 +176,7 @@ sample data in the code, not presented as live telemetry.
 - **audio is opt out, not forced.** sounds are short, preloaded, and muted globally from
   one corner button that remembers the choice.
 - **motion is optional.** glitch clips, slap shove, tape wiggle, the power-off collapse,
-  the idle logo, plug swing, and the hint pulse all have a reduced-motion path.
+  the idle logo, and plug swing all have a reduced-motion path.
 - **no component library.** the whole thing is native elements, a few small
   components, and tokens in `globals.css`.
 
@@ -188,8 +187,8 @@ edge, but the browser can own a whole physical interaction model with pointer ca
 web audio, and one measured svg path.
 
 the hard part was restraint. every channel wanted a new animation, every interaction
-wanted a sound. the version that shipped starts unplugged, points at the plug with a
-faint pulse, and lets the tv be broken, muted, or ignored.
+wanted a sound. the version that shipped starts unplugged, waits for the plug, and lets
+the tv be broken, muted, or ignored.
 
 ## links
 
