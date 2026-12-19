@@ -2131,9 +2131,55 @@ export default function CrtHome() {
                         "repeating-linear-gradient(-45deg, rgba(0,0,0,.9) 0 3px, transparent 3px 7px) top / 100% 22% no-repeat, repeating-linear-gradient(-45deg, rgba(0,0,0,.9) 0 3px, transparent 3px 7px) bottom / 100% 22% no-repeat, #facc15",
                     }}
                   >
-                    <span className="font-mono text-[0.38rem] font-bold tracking-[0.1em] text-black [writing-mode:vertical-rl] sm:text-[0.42rem]">
-                      CAUTION
-                    </span>
+                    <svg
+                      viewBox="0 0 48 48"
+                      aria-hidden
+                      focusable="false"
+                      className="size-6 shrink-0 text-black sm:size-9"
+                      fill="currentColor"
+                    >
+                      {/* dirt mound */}
+                      <path d="M4 43.5 Q11 36 18.5 41 Q24.5 35 31 41 L35.5 43.5 Z" />
+                      {/* shovel */}
+                      <path
+                        d="M36.5 9 L19 35"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M33.8 8.4 L38.8 11.4"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                      />
+                      <path d="M18.3 33.8 L22.8 36 L17.4 42.2 L11.2 39.8 Z" />
+                      {/* worker: hard hat, torso, arms, legs */}
+                      <circle cx="20.5" cy="11.5" r="4.3" />
+                      <path
+                        d="M14.8 10.4 H26.2"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M20.2 16.5 L25 27 M25 27 L18.3 39.8 M25 27 L32.6 39.8 M16 40.6 H21 M31 40.6 H36"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="3.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d="M21 18.2 L29.6 19.6 M23 21 L26.4 25.2"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.9"
+                        strokeLinecap="round"
+                      />
+                    </svg>
                   </span>
                 ) : null}
               </button>
