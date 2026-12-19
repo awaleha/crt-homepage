@@ -9,6 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from "react";
+import { setCrtFavicon } from "@/lib/favicon";
 import { MOCK_STORIES, type MockItem, type MockStory } from "@/lib/mock-stories";
 import { about, friends, gallery, projects, type Project } from "@/resources/content";
 
@@ -1292,13 +1293,10 @@ export default function CrtHome() {
     }
   }, []);
 
-  // mix the tv's sounds with whatever else is playing (and respect the silent switch)
+  // keep the favicon screen in step with the tv's current channel colour
   useEffect(() => {
-    try {
-      const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
-      if (session) session.type = "ambient";
-    } catch {}
-  }, []);
+    setCrtFavicon(on && !broken ? accent : null);
+  }, [on, broken, accent]);
 
   // restore mute, watch reduced-motion preference
   useEffect(() => {

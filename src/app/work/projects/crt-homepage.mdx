@@ -130,15 +130,15 @@ on home.
 motion does two jobs. the glitch clips are three short silent animated webp cuts played
 over the old channel while the channel state changes, so the order is always starting
 channel, glitch, ending channel. they are images rather than video elements, so mobile
-browsers never draw playback controls over the glass or take over the audio session;
-the page also asks for an ambient audio session so its sounds mix with whatever else is
-playing. the slap shove is a 260ms Web Animations API translation and rotation away
-from wherever the screen was hit, then back. both respect `prefers-reduced-motion`;
-the channel changes immediately and no shove runs.
+browsers never draw playback controls over the glass or interrupt background audio
+during a transition. the slap shove is a 260ms Web Animations API translation and
+rotation away from wherever the screen was hit, then back. both respect
+`prefers-reduced-motion`; the channel changes immediately and no shove runs.
 
 the rest is css and svg: scanlines, vignette, noise, a radial ambient glow tinted to
-the current channel, a sticky note that changes colour with the channel, and the cable
-routed as one stroked path measured with a `ResizeObserver`. a few smaller rituals sit
+the current channel, a sticky note that changes colour with the channel, a canvas
+favicon whose little screen matches the current channel, and the cable routed as one
+stroked path measured with a `ResizeObserver`. a few smaller rituals sit
 in the same component: cutting power collapses the picture to a bright line and a dot
 before the tube goes dark; leaving the tv alone lets a logo bounce across the glass;
 the dangling plug swings on its cord; and plugging in five times inside four seconds
