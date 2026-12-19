@@ -1440,11 +1440,10 @@ export default function CrtHome() {
         setSlide(null);
         setTransition(null);
         setChannelEpoch((e) => e + 1);
-        playStatic();
       }
       freeHitsRef.current = 10;
     },
-    [playPlug, playStatic, registerPlugIn],
+    [playPlug, registerPlugIn],
   );
 
   const selectOutlet = useCallback(
