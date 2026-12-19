@@ -497,68 +497,51 @@
 .crt-note-dock {
   right: calc(100% + clamp(-40px, 50vw - 672px, 198px));
 }
-@keyframes crt-scanbar {
-  0% {
-    top: -24%;
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.85;
-  }
-  90% {
-    opacity: 0.85;
-  }
-  100% {
-    top: 100%;
-    opacity: 0;
-  }
-}
-.crt-scanbar {
-  height: 24%;
-  opacity: 0;
-  background: linear-gradient(
-    180deg,
-    transparent,
-    rgba(255, 255, 255, 0.08) 42%,
-    rgba(255, 255, 255, 0.16) 50%,
-    rgba(255, 255, 255, 0.08) 58%,
-    transparent
-  );
-  mix-blend-mode: screen;
-  animation: crt-scanbar 6.5s linear infinite;
-  will-change: top, opacity;
-}
-@keyframes crt-flicker {
+@keyframes crt-light-blink {
   0%,
-  100% {
-    opacity: 0;
-  }
-  3% {
+  49% {
     opacity: 1;
+    background-color: var(--color-green);
+    box-shadow: 0 0 10px var(--color-green);
   }
-  7% {
-    opacity: 0;
-  }
-  11% {
-    opacity: 0.55;
-  }
-  15% {
-    opacity: 0;
-  }
-  54% {
-    opacity: 0;
-  }
-  57% {
-    opacity: 0.8;
-  }
-  61% {
-    opacity: 0;
+  50%,
+  100% {
+    opacity: 0.3;
+    background-color: #14532d;
+    box-shadow: none;
   }
 }
-.crt-flicker {
-  opacity: 0;
-  background: rgba(215, 242, 255, 0.045);
-  animation: crt-flicker 3.1s steps(1) infinite;
+.crt-light-blink {
+  animation: crt-light-blink 0.68s steps(1, end) infinite;
+}
+@keyframes crt-update-message {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  72% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -3px);
+  }
+}
+.crt-update-message {
+  transform: translateX(-50%);
+  text-shadow: 0 0 8px rgba(74, 222, 128, 0.6);
+  animation: crt-update-message 3.6s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .crt-update-message {
+    opacity: 1 !important;
+    animation: none !important;
+  }
 }
 @keyframes crt-lever-pull {
   0% {
