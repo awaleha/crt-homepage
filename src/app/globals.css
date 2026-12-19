@@ -361,32 +361,6 @@
   pointer-events: none;
   will-change: transform, filter, opacity;
 }
-@keyframes crt-vhold {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(100%);
-  }
-}
-@keyframes crt-vhold-bar {
-  from {
-    transform: translateY(-100%);
-  }
-  to {
-    transform: translateY(625%);
-  }
-}
-.crt-vhold {
-  animation: crt-vhold 1.15s linear infinite;
-  will-change: transform;
-}
-.crt-vhold-bar {
-  top: 0;
-  height: 16%;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0.55) 70%, transparent);
-  animation: crt-vhold-bar 1.15s linear infinite;
-}
 @keyframes crt-tape-wiggle {
   0%,
   100% {
