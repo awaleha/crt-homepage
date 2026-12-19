@@ -295,17 +295,6 @@
   }
 }
 
-@keyframes crt-hint {
-  0%,
-  100% {
-    opacity: 0.16;
-    transform: scale(0.95);
-  }
-  50% {
-    opacity: 0.72;
-    transform: scale(1.05);
-  }
-}
 @keyframes mock-flicker {
   0% {
     opacity: 0;
@@ -379,23 +368,9 @@
     transform: translate(-50%, -50%) rotate(3deg);
   }
 }
-.crt-hint {
-  background: radial-gradient(
-    closest-side,
-    rgba(34, 211, 238, 0.55),
-    rgba(34, 211, 238, 0.18) 58%,
-    transparent 100%
-  );
-  animation: crt-hint 3.4s ease-in-out infinite;
-}
 .crt-root :where(button, a, [role="button"]):focus-visible {
   outline: 2px solid var(--color-cyan);
   outline-offset: 3px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .crt-hint {
-    opacity: 0.18;
-  }
 }
 
 /* the about channel must keep scrolling even under prefers-reduced-motion */
