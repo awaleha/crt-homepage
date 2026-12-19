@@ -64,6 +64,9 @@ const WORK_COLORS = [
   "var(--color-warn)",
 ];
 
+const CHANNEL_POD_CLASS =
+  "crt-channel-pod flex shrink-0 items-center justify-center rounded-[1.5rem] border border-line bg-[linear-gradient(180deg,#1a212b,#0b1016)] p-3 shadow-[0_20px_40px_-18px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)]";
+
 function channelCount(source: OutletKey, stories: StoryView[]) {
   switch (source) {
     case "home":
@@ -748,6 +751,43 @@ function buildBolt(x1: number, y1: number, x2: number, y2: number) {
   return { main: toPath(points), branches };
 }
 
+type ButtonArc = {
+  id: number;
+  paths: string[];
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+};
+
+function buildSparkPaths(x: number, y: number, w: number, h: number) {
+  const paths: string[] = [];
+  const count = 6;
+  for (let i = 0; i < count; i += 1) {
+    const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.6;
+    const len = 55 + Math.random() * 75;
+    let ex = x + Math.cos(angle) * len;
+    let ey = y + Math.sin(angle) * len;
+    ex = Math.min(w - 8, Math.max(8, ex));
+    ey = Math.min(h - 8, Math.max(8, ey));
+    const dx = ex - x;
+    const dy = ey - y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const nx = -dy / dist;
+    const ny = dx / dist;
+    const steps = 6;
+    const jitter = Math.min(16, dist * 0.16);
+    let d = `M${x.toFixed(1)} ${y.toFixed(1)}`;
+    for (let s = 1; s <= steps; s += 1) {
+      const t = s / steps;
+      const off = s === steps ? 0 : (Math.random() * 2 - 1) * jitter * Math.sin(Math.PI * t);
+      d += ` L${(x + dx * t + nx * off).toFixed(1)} ${(y + dy * t + ny * off).toFixed(1)}`;
+    }
+    paths.push(d);
+  }
+  return paths;
+}
+
 function LeverSwitch({
   down,
   powered,
@@ -1002,6 +1042,7 @@ export default function CrtHome() {
   const [videoMode, setVideoMode] = useState(false);
   const [videoIndex, setVideoIndex] = useState(0);
   const [videoPaused, setVideoPaused] = useState(false);
+  const [buttonArc, setButtonArc] = useState<ButtonArc | null>(null);
   const clipRef = useRef(0);
   const idRef = useRef(0);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -1039,6 +1080,8 @@ export default function CrtHome() {
   const leverFinishTimerRef = useRef<number | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const lastVideoSlapRef = useRef(0);
+  const videoPositionsRef = useRef<Record<string, number>>({});
+  const buttonArcTimerRef = useRef<number | null>(null);
   const noteBurnTimerRef = useRef<number | null>(null);
   const clickAudioRef = useRef<HTMLAudioElement | null>(null);
   const breakAudiosRef = useRef<HTMLAudioElement[]>([]);
@@ -1472,7 +1515,25 @@ export default function CrtHome() {
     ],
   );
 
-  const toggleStripPower = () => {
+  const triggerButtonLightning = useCallback((el: HTMLElement | null) => {
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    idRef.current += 1;
+    const id = idRef.current;
+    setButtonArc({ id, paths: buildSparkPaths(x, y, w, h), x, y, w, h });
+    if (buttonArcTimerRef.current !== null) window.clearTimeout(buttonArcTimerRef.current);
+    buttonArcTimerRef.current = window.setTimeout(() => {
+      buttonArcTimerRef.current = null;
+      setButtonArc((cur) => (cur && cur.id === id ? null : cur));
+    }, 700);
+  }, []);
+
+  const toggleStripPower = (button?: HTMLElement | null) => {
+    if (powerMode) triggerButtonLightning(button ?? null);
     playClick();
     if (tripped) {
       // the breaker tripped the switch off; clicking it back on resets the strip
@@ -1494,8 +1555,13 @@ export default function CrtHome() {
     setStripOn(!stripOn);
   };
 
-  const toggleTvPower = () => {
-    // no mains, no button: the set is dead until the plug, strip or power mode gives it power
+  const toggleTvPower = (button?: HTMLElement | null) => {
+    // power mode keeps the set locked on: the casing button only throws sparks
+    if (powerMode) {
+      if (button) triggerButtonLightning(button);
+      return;
+    }
+    // no mains, no button: the set is dead until the plug or strip gives it power
     if (broken || !powered) return;
     playClick();
     if (tvOn) {
@@ -1516,9 +1582,13 @@ export default function CrtHome() {
     if (!next) {
       setPowerMode(false);
       setVideoMode(false);
-      setVideoIndex(0);
       setVideoPaused(false);
       lastVideoSlapRef.current = 0;
+      if (buttonArcTimerRef.current !== null) {
+        window.clearTimeout(buttonArcTimerRef.current);
+        buttonArcTimerRef.current = null;
+      }
+      setButtonArc(null);
     } else {
       leverPowerTimerRef.current = window.setTimeout(() => {
         leverPowerTimerRef.current = null;
@@ -1769,8 +1839,13 @@ export default function CrtHome() {
     leverDownRef.current = false;
     setLeverDown(false);
     setLeverAnim(null);
+    if (buttonArcTimerRef.current !== null) {
+      window.clearTimeout(buttonArcTimerRef.current);
+      buttonArcTimerRef.current = null;
+    }
     setPowerMode(false);
     setBolt(null);
+    setButtonArc(null);
     setVideoMode(false);
     setVideoIndex(0);
     setVideoPaused(false);
@@ -1823,7 +1898,6 @@ export default function CrtHome() {
     if (!inVideoChannel) {
       setTransition(null);
       setSlide(null);
-      setVideoIndex(0);
       setVideoPaused(false);
       lastVideoSlapRef.current = 0;
       setVideoMode(true);
@@ -1834,23 +1908,41 @@ export default function CrtHome() {
     lastVideoSlapRef.current = 0;
   };
 
-  // play the selected power-channel video whenever it (re)enters the screen
+  // play the selected power-channel video, resuming where the visit left it
   useEffect(() => {
     if (!inVideoChannel) return;
     const v = videoRef.current;
     if (!v) return;
+    const src = activeVideo.src;
     v.muted = mutedRef.current;
-    try {
-      v.currentTime = 0;
-    } catch {}
+    const saved = videoPositionsRef.current[src] ?? 0;
+    const restore = () => {
+      if (saved <= 0) return;
+      try {
+        v.currentTime = saved;
+      } catch {}
+    };
+    restore();
+    let onMeta: (() => void) | null = null;
+    if (saved > 0 && v.readyState < 1) {
+      onMeta = () => {
+        if (Math.abs(v.currentTime - saved) > 0.25) restore();
+      };
+      v.addEventListener("loadedmetadata", onMeta, { once: true });
+    }
     setVideoPaused(false);
     void v.play().catch(() => setVideoPaused(true));
     return () => {
+      if (onMeta) v.removeEventListener("loadedmetadata", onMeta);
+      try {
+        const t = v.currentTime;
+        if (Number.isFinite(t) && t > 0) videoPositionsRef.current[src] = t;
+      } catch {}
       try {
         v.pause();
       } catch {}
     };
-  }, [inVideoChannel, videoIndex]);
+  }, [inVideoChannel, videoIndex, activeVideo.src]);
 
   // kill video audio when the tube loses power or breaks
   useEffect(() => {
@@ -1879,6 +1971,7 @@ export default function CrtHome() {
       if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
       if (leverPowerTimerRef.current !== null) window.clearTimeout(leverPowerTimerRef.current);
       if (leverFinishTimerRef.current !== null) window.clearTimeout(leverFinishTimerRef.current);
+      if (buttonArcTimerRef.current !== null) window.clearTimeout(buttonArcTimerRef.current);
     },
     [],
   );
@@ -2402,7 +2495,7 @@ export default function CrtHome() {
 
           <button
             type="button"
-            onClick={toggleStripPower}
+            onClick={(e) => toggleStripPower(e.currentTarget)}
             aria-label={
               tripped
                 ? "reset breaker and turn power on"
@@ -2462,6 +2555,65 @@ export default function CrtHome() {
             strokeLinejoin="round"
             style={{ opacity: powerMode ? 0.85 : energized ? 0.75 : 0.35 }}
           />
+        </svg>
+      ) : null}
+
+      {powerMode && buttonArc ? (
+        <svg
+          aria-hidden
+          data-crt-button-lightning
+          viewBox={`0 0 ${buttonArc.w} ${buttonArc.h}`}
+          preserveAspectRatio="none"
+          className="pointer-events-none fixed inset-0 z-[62] h-full w-full"
+        >
+          <defs>
+            <filter id="crt-arc-glow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="4" />
+            </filter>
+          </defs>
+          <g key={buttonArc.id} className="crt-button-lightning">
+            {buttonArc.paths.map((d, i) => (
+              <g key={i}>
+                <path
+                  d={d}
+                  fill="none"
+                  stroke="#22d3ee"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity="0.6"
+                  filter="url(#crt-arc-glow)"
+                />
+                <path
+                  d={d}
+                  fill="none"
+                  stroke="#a78bfa"
+                  strokeWidth="3.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity="0.55"
+                />
+                <path
+                  d={d}
+                  fill="none"
+                  stroke="#f4fdff"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </g>
+            ))}
+            <circle cx={buttonArc.x} cy={buttonArc.y} r="5" fill="#ffffff" />
+            <circle
+              className="crt-button-lightning-ring"
+              cx={buttonArc.x}
+              cy={buttonArc.y}
+              r="9"
+              fill="none"
+              stroke="#e0f7ff"
+              strokeWidth="2.2"
+            />
+          </g>
         </svg>
       ) : null}
 
@@ -2575,11 +2727,7 @@ export default function CrtHome() {
       ) : null}
 
       <div className="relative z-10 flex flex-1 px-4 py-6 sm:px-8 xl:py-4">
-        <div
-          className={`relative m-auto flex w-full max-w-[54rem] flex-col items-center gap-6 sm:flex-row sm:items-end sm:justify-center sm:gap-3 xl:max-w-[60rem] ${
-            powerMode ? "crt-power-row" : ""
-          }`}
-        >
+        <div className="relative m-auto flex w-full max-w-[54rem] flex-col items-center gap-6 sm:flex-row sm:items-end sm:justify-center sm:gap-3">
           {/* sticky note covering the keypad, docked beside the tv on desktop */}
           <div className="crt-note-dock absolute top-[48px] z-20 hidden xl:block">
             <div className="relative flex h-[156px] w-44 items-center justify-center">
@@ -2605,7 +2753,7 @@ export default function CrtHome() {
             data-crt-tv
             onClick={(e) => slapTV(e)}
             title="slap it"
-            className="relative z-10 w-full max-w-[calc(100%-3rem)] origin-bottom cursor-pointer rounded-[1.8rem] border border-line bg-[linear-gradient(180deg,#1c232d_0%,#11161e_45%,#0a0e14_100%)] p-2.5 shadow-[0_40px_90px_-24px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)] [container-type:inline-size] sm:max-w-[46rem] sm:rounded-[2.2rem] sm:p-4 xl:max-w-[50.6rem]"
+            className="relative z-10 w-full max-w-[calc(100%-3rem)] origin-bottom cursor-pointer rounded-[1.8rem] border border-line bg-[linear-gradient(180deg,#1c232d_0%,#11161e_45%,#0a0e14_100%)] p-2.5 shadow-[0_40px_90px_-24px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)] [container-type:inline-size] sm:max-w-[46rem] sm:rounded-[2.2rem] sm:p-4"
           >
             <div
               ref={screenRef}
@@ -2941,12 +3089,20 @@ export default function CrtHome() {
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    toggleTvPower();
+                    toggleTvPower(e.currentTarget);
                   }}
-                  aria-label={tvOn ? "turn tv off" : "turn tv on"}
+                  aria-label={
+                    powerMode
+                      ? "power button, locked on in power mode"
+                      : tvOn
+                        ? "turn tv off"
+                        : "turn tv on"
+                  }
                   aria-pressed={tvOn}
                   data-crt-tv-power
-                  title={tvOn ? "turn tv off" : "turn tv on"}
+                  title={
+                    powerMode ? "power mode: tv stays on" : tvOn ? "turn tv off" : "turn tv on"
+                  }
                   className={`grid size-6 shrink-0 cursor-pointer place-items-center rounded-full border border-[#3f3d38] bg-[linear-gradient(180deg,#34322f,#151413)] shadow-[inset_0_1px_2px_rgba(0,0,0,.75),0_1px_0_rgba(255,255,255,.14)] transition-colors hover:border-[#6b2b2b] active:translate-y-[1px] sm:size-7 ${
                     powerMode ? "crt-rainbow crt-rainbow-power" : ""
                   }`}
@@ -3003,7 +3159,7 @@ export default function CrtHome() {
           </div>
 
           {/* one-button remote + compact sticky note on mobile */}
-          <div className="flex shrink-0 items-center justify-center gap-5 sm:contents">
+          <div className="crt-remote-row flex shrink-0 items-center justify-center gap-5 sm:contents">
             <div className="relative flex shrink-0 items-center justify-center sm:hidden">
               <LeverSwitch
                 down={leverDown}
@@ -3017,84 +3173,99 @@ export default function CrtHome() {
                 </div>
               ) : null}
             </div>
-            <div className="flex shrink-0 items-center justify-center gap-2 rounded-[1.5rem] border border-line bg-[linear-gradient(180deg,#1a212b,#0b1016)] p-3 shadow-[0_20px_40px_-18px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)] sm:gap-2.5">
-              <button
-                type="button"
-                data-crt-channel-primary
-                onClick={onPrimaryButton}
-                disabled={!resetReady && (transition !== null || !on || broken !== null)}
-                aria-label={
-                  resetReady ? "reset tv" : inVideoChannel ? "back to channel" : "next channel"
-                }
-                aria-keyshortcuts={resetReady ? undefined : "Space ArrowDown"}
-                title={
-                  resetReady
-                    ? "reset tv"
-                    : inVideoChannel
-                      ? "back to channel"
-                      : "next channel (space)"
-                }
-                className="flex size-[3.92rem] items-center justify-center rounded-full border border-black/20 transition-[filter,transform] duration-150 hover:brightness-110 active:translate-y-[2px] disabled:cursor-default disabled:opacity-40 disabled:hover:brightness-100 xl:size-[5.88rem]"
-                style={
-                  resetReady
-                    ? {
-                        background:
-                          "radial-gradient(circle at 35% 28%, #ff6b5e 0%, #e02424 55%, #991b1b 100%)",
-                        boxShadow:
-                          "inset 0 2px 0 rgba(255,255,255,.35), 0 4px 0 #450a0a, 0 0 26px rgba(248,113,113,.65)",
-                      }
-                    : {
-                        background: `radial-gradient(circle at 35% 28%, color-mix(in srgb, ${nextColor} 82%, white) 0%, ${nextColor} 55%, color-mix(in srgb, ${nextColor} 80%, black) 100%)`,
-                        boxShadow: `inset 0 2px 0 rgba(255,255,255,.25), 0 4px 0 #04070a, 0 0 26px color-mix(in srgb, ${nextColor} 65%, transparent)`,
-                      }
-                }
+            <div className="crt-channel-pods relative flex shrink-0 items-center justify-center gap-2 sm:gap-2.5">
+              <div className={CHANNEL_POD_CLASS}>
+                <button
+                  type="button"
+                  data-crt-channel-primary
+                  onClick={onPrimaryButton}
+                  disabled={!resetReady && (transition !== null || !on || broken !== null)}
+                  aria-label={
+                    resetReady ? "reset tv" : inVideoChannel ? "back to channel" : "next channel"
+                  }
+                  aria-keyshortcuts={resetReady ? undefined : "Space ArrowDown"}
+                  title={
+                    resetReady
+                      ? "reset tv"
+                      : inVideoChannel
+                        ? "back to channel"
+                        : "next channel (space)"
+                  }
+                  className="flex size-[3.92rem] items-center justify-center rounded-full border border-black/20 transition-[filter,transform] duration-150 hover:brightness-110 active:translate-y-[2px] disabled:cursor-default disabled:opacity-40 disabled:hover:brightness-100 xl:size-[5.88rem]"
+                  style={
+                    resetReady
+                      ? {
+                          background:
+                            "radial-gradient(circle at 35% 28%, #ff6b5e 0%, #e02424 55%, #991b1b 100%)",
+                          boxShadow:
+                            "inset 0 2px 0 rgba(255,255,255,.35), 0 4px 0 #450a0a, 0 0 26px rgba(248,113,113,.65)",
+                        }
+                      : {
+                          background: `radial-gradient(circle at 35% 28%, color-mix(in srgb, ${nextColor} 82%, white) 0%, ${nextColor} 55%, color-mix(in srgb, ${nextColor} 80%, black) 100%)`,
+                          boxShadow: `inset 0 2px 0 rgba(255,255,255,.25), 0 4px 0 #04070a, 0 0 26px color-mix(in srgb, ${nextColor} 65%, transparent)`,
+                        }
+                  }
+                >
+                  {resetReady ? (
+                    <svg
+                      viewBox="0 0 24 24"
+                      aria-hidden
+                      className="size-7 text-white sm:size-8 xl:size-12"
+                      fill="currentColor"
+                    >
+                      <path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.1A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+                    </svg>
+                  ) : null}
+                </button>
+              </div>
+              <div
+                aria-hidden={powerMode ? undefined : true}
+                className={`${CHANNEL_POD_CLASS} crt-white-pod ${
+                  powerMode ? "crt-second-pod" : "invisible"
+                }`}
               >
-                {resetReady ? (
-                  <svg
-                    viewBox="0 0 24 24"
+                {powerMode ? (
+                  <span data-crt-second-anchor data-crt-white-slot className="flex shrink-0">
+                    <button
+                      key={`white-${powerPulse}`}
+                      type="button"
+                      data-crt-second-btn
+                      onClick={onWhiteButton}
+                      disabled={!resetReady && (transition !== null || !on || broken !== null)}
+                      aria-label={
+                        resetReady ? "reset tv" : inVideoChannel ? "next video" : "power channel"
+                      }
+                      title={
+                        resetReady ? "reset tv" : inVideoChannel ? "next video" : "power channel"
+                      }
+                      className="crt-second-btn flex size-[3.92rem] items-center justify-center rounded-full border border-black/20 transition-[filter,transform] duration-150 hover:brightness-110 active:translate-y-[2px] disabled:cursor-default disabled:opacity-40 disabled:hover:brightness-100 xl:size-[5.88rem]"
+                      style={{
+                        background:
+                          "radial-gradient(circle at 35% 28%, #ffffff 0%, #f1f5f9 55%, #cbd5e1 100%)",
+                        boxShadow:
+                          "inset 0 2px 0 rgba(255,255,255,.9), 0 4px 0 #94a3b8, 0 0 28px rgba(255,255,255,.85)",
+                      }}
+                    >
+                      {resetReady ? (
+                        <svg
+                          viewBox="0 0 24 24"
+                          aria-hidden
+                          className="size-7 text-ink/70 sm:size-8 xl:size-12"
+                          fill="currentColor"
+                        >
+                          <path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.1A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+                        </svg>
+                      ) : null}
+                    </button>
+                  </span>
+                ) : (
+                  <span
                     aria-hidden
-                    className="size-7 text-white sm:size-8 xl:size-12"
-                    fill="currentColor"
-                  >
-                    <path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.1A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
-                  </svg>
-                ) : null}
-              </button>
-              {powerMode ? (
-                <span data-crt-second-anchor className="flex shrink-0">
-                  <button
-                    key={`white-${powerPulse}`}
-                    type="button"
-                    data-crt-second-btn
-                    onClick={onWhiteButton}
-                    disabled={!resetReady && (transition !== null || !on || broken !== null)}
-                    aria-label={
-                      resetReady ? "reset tv" : inVideoChannel ? "next video" : "power channel"
-                    }
-                    title={
-                      resetReady ? "reset tv" : inVideoChannel ? "next video" : "power channel"
-                    }
-                    className="crt-second-btn flex size-[3.92rem] items-center justify-center rounded-full border border-black/20 transition-[filter,transform] duration-150 hover:brightness-110 active:translate-y-[2px] disabled:cursor-default disabled:opacity-40 disabled:hover:brightness-100 xl:size-[5.88rem]"
-                    style={{
-                      background:
-                        "radial-gradient(circle at 35% 28%, #ffffff 0%, #f1f5f9 55%, #cbd5e1 100%)",
-                      boxShadow:
-                        "inset 0 2px 0 rgba(255,255,255,.9), 0 4px 0 #94a3b8, 0 0 28px rgba(255,255,255,.85)",
-                    }}
-                  >
-                    {resetReady ? (
-                      <svg
-                        viewBox="0 0 24 24"
-                        aria-hidden
-                        className="size-7 text-ink/70 sm:size-8 xl:size-12"
-                        fill="currentColor"
-                      >
-                        <path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.1A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
-                      </svg>
-                    ) : null}
-                  </button>
-                </span>
-              ) : null}
+                    data-crt-white-slot
+                    className="block size-[3.92rem] shrink-0 xl:size-[5.88rem]"
+                  />
+                )}
+              </div>
             </div>
           </div>
         </div>

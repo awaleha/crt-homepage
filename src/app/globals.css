@@ -495,7 +495,7 @@
   }
 }
 .crt-note-dock {
-  right: calc(100% + clamp(-40px, 50vw - 672px, 198px));
+  right: calc(100% + clamp(12px, 50vw - 624px, 206px));
 }
 @keyframes crt-light-blink {
   0%,
@@ -734,16 +734,6 @@
 .crt-rainbow-wire {
   animation: crt-rainbow-wire 2.1s linear infinite;
 }
-@media (min-width: 640px) {
-  .crt-power-row {
-    max-width: 57rem;
-  }
-}
-@media (min-width: 1280px) {
-  .crt-power-row {
-    max-width: 66rem;
-  }
-}
 .crt-power-screen {
   box-shadow:
     inset 0 0 60px 18px rgba(0, 0, 0, 0.75),
@@ -860,8 +850,8 @@
 @media (min-width: 640px) {
   .crt-power-banner {
     --crt-banner-top: calc(37.5cqw + 1rem);
-    --crt-banner-scale: 0.7;
-    --crt-banner-inv: 1.428571;
+    --crt-banner-scale: 0.64;
+    --crt-banner-inv: 1.5625;
     left: 1rem;
     right: 1rem;
   }
@@ -954,6 +944,50 @@
   transform-origin: center;
   animation: crt-lightning-ring 0.55s ease-out 0.06s both;
 }
+@keyframes crt-button-lightning {
+  0% {
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+  }
+  18% {
+    opacity: 0.35;
+  }
+  28% {
+    opacity: 1;
+  }
+  44% {
+    opacity: 0.55;
+  }
+  58% {
+    opacity: 0.95;
+  }
+  72% {
+    opacity: 0.3;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.crt-button-lightning {
+  animation: crt-button-lightning 0.55s steps(1, end) both;
+}
+@keyframes crt-button-lightning-ring {
+  0% {
+    transform: scale(0.3);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(3.8);
+    opacity: 0;
+  }
+}
+.crt-button-lightning-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: crt-button-lightning-ring 0.35s ease-out both;
+}
 @keyframes crt-second-reveal {
   0% {
     opacity: 0;
@@ -972,8 +1006,39 @@
   transform-origin: center;
   animation: crt-second-reveal 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.28s backwards;
 }
+@keyframes crt-second-pod-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.crt-second-pod {
+  animation: crt-second-pod-in 0.22s ease-out 0.28s backwards;
+}
+@media (min-width: 640px) {
+  .crt-white-pod {
+    position: absolute;
+    top: 0;
+    left: 100%;
+    margin-left: 0.625rem;
+  }
+}
+@media (max-width: 359px) {
+  .crt-remote-row {
+    gap: 0.5rem;
+  }
+  .crt-channel-pods {
+    gap: 0.25rem;
+  }
+  .crt-channel-pod {
+    padding: 0.375rem;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .crt-second-btn {
+  .crt-second-btn,
+  .crt-second-pod {
     animation-delay: 0s !important;
   }
   .crt-power-banner {
