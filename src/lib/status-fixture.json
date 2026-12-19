@@ -1,0 +1,52 @@
+{
+  "schema": 2,
+  "seq": 42,
+  "generated_at": "2026-12-01T14:32:10Z",
+  "version": "v2.0.0",
+  "ticker": [
+    {
+      "key": "machine",
+      "label": "machine",
+      "items": [
+        { "key": "temp", "label": "temp", "value": "41", "unit": "°C" },
+        { "key": "pressure", "label": "pressure", "value": "0.1", "unit": "%" },
+        { "key": "load", "label": "load", "value": "0.7" },
+        { "key": "ram", "label": "ram", "value": "39", "unit": "%" },
+        { "key": "cpu", "label": "cpu", "value": "4", "unit": "%" }
+      ]
+    },
+    {
+      "key": "hoard",
+      "label": "hoard",
+      "items": [
+        { "key": "pool", "label": "pool", "value": "12", "unit": "%" },
+        { "key": "free", "label": "free", "value": "10.4", "unit": "TB" },
+        { "key": "arc", "label": "arc", "value": "98", "unit": "%" },
+        { "key": "photos", "label": "photos", "value": "12,431" },
+        { "key": "containers", "label": "containers", "value": "32/32" }
+      ]
+    },
+    {
+      "key": "care",
+      "label": "care",
+      "items": [
+        { "key": "backup", "label": "archive", "value": "8", "unit": "h" },
+        { "key": "scrub", "label": "scrub", "value": "7", "unit": "d" },
+        { "key": "g_cert", "label": "g cert", "value": "73", "unit": "d" },
+        { "key": "o_cert", "label": "o cert", "value": "75", "unit": "d" },
+        { "key": "checks", "label": "checks", "value": "9/9" }
+      ]
+    },
+    {
+      "key": "lore",
+      "label": "lore",
+      "items": [
+        { "key": "up", "label": "up", "value": "22", "unit": "d" },
+        { "key": "epoch", "label": "epoch", "value": "290", "unit": "d" },
+        { "key": "backups", "label": "backups", "value": "214" },
+        { "key": "streak", "label": "streak", "value": "34", "unit": "d" },
+        { "key": "builds", "label": "builds", "value": "16" }
+      ]
+    }
+  ]
+}

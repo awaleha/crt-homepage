@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "status": "node scripts/fetch-status.mjs",
+    "check:contract": "node --test scripts/contract.test.mjs",
     "format": "npx @biomejs/biome format --write .",
     "resume": "node scripts/build-resume.mjs"
   },
