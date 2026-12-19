@@ -1851,7 +1851,7 @@ export default function CrtHome() {
                   <span
                     key={`tape-${tapeWiggle}`}
                     aria-hidden
-                    className={`pointer-events-none absolute left-1/2 top-1/2 z-20 flex h-[118%] w-[64%] -translate-x-1/2 -translate-y-1/2 items-center justify-center overflow-hidden rounded-[1px] border-x-2 border-black/85 shadow-[0_2px_6px_rgba(0,0,0,.6)] ${
+                    className={`pointer-events-none absolute left-1/2 top-1/2 z-20 flex h-[118%] w-[108%] -translate-x-1/2 -translate-y-1/2 items-center justify-center overflow-hidden rounded-[1px] border-x-2 border-black/85 shadow-[0_2px_6px_rgba(0,0,0,.6)] ${
                       tapeWiggle > 0 ? "animate-[crt-tape-wiggle_.1s_linear]" : ""
                     }`}
                     style={{
