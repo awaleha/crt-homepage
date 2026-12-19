@@ -433,20 +433,6 @@
 .crt-surge-room {
   animation: crt-surge-room 0.5s linear both;
 }
-@keyframes crt-note-drop {
-  0% {
-    transform: translateY(-70vh) rotate(-9deg);
-  }
-  70% {
-    transform: translateY(8px) rotate(2deg);
-  }
-  85% {
-    transform: translateY(-3px) rotate(-1deg);
-  }
-  100% {
-    transform: translateY(0) rotate(0deg);
-  }
-}
 @keyframes crt-note-burn {
   0% {
     clip-path: inset(0 0 0 0);
