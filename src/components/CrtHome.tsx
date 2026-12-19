@@ -1731,7 +1731,7 @@ export default function CrtHome() {
     leverAudioRef.current = lv;
     const pu = new Audio("/mock/sounds/power-up.wav");
     pu.preload = "auto";
-    pu.volume = 0.8;
+    pu.volume = 0.25;
     powerUpAudioRef.current = pu;
     breakAudiosRef.current = [1, 2, 3].map((n) => {
       const bk = new Audio(`/mock/sounds/break-${n}.wav`);
