@@ -1788,7 +1788,7 @@ export default function CrtHome() {
         <nav
           ref={cordRef}
           aria-label="site"
-          className="ml-auto flex items-center gap-1 rounded-[0.75rem] border border-line bg-[linear-gradient(180deg,#2c3542_0%,#1a212b_45%,#0e131a_100%)] p-1 shadow-[0_3px_0_#04070a,0_16px_34px_-14px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.14),inset_0_-2px_4px_rgba(0,0,0,.5)] sm:gap-1.5 sm:p-1.5 xl:origin-top-right xl:scale-[1.2]"
+          className="ml-auto flex items-center gap-1 rounded-[0.75rem] border border-line bg-[linear-gradient(180deg,#2c3542_0%,#1a212b_45%,#0e131a_100%)] p-1 shadow-[0_3px_0_#04070a,0_16px_34px_-14px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.14),inset_0_-2px_4px_rgba(0,0,0,.5)] sm:gap-1 sm:p-1.5 xl:origin-top-right xl:scale-[1.2]"
         >
           {OUTLETS.map((item, i) => {
             const blocked = item.key === "friends";
@@ -1810,12 +1810,12 @@ export default function CrtHome() {
                 aria-pressed={blocked ? undefined : active}
                 aria-keyshortcuts={String(i + 1)}
                 title={blocked ? "keep out" : `plug in ${item.label} (${i + 1})`}
-                className={`group relative flex flex-col items-center gap-1 rounded-[0.45rem] px-1 pb-1 pt-0.5 transition-colors hover:bg-white/[0.06] sm:px-2.5 ${
+                className={`group relative flex flex-col items-center gap-1 rounded-[0.45rem] px-1 pb-1 pt-0.5 transition-colors hover:bg-white/[0.06] sm:gap-0.5 sm:px-1.5 ${
                   blocked ? "cursor-not-allowed" : "cursor-pointer"
                 }`}
               >
                 <span
-                  className={`font-mono text-[0.52rem] font-bold tracking-[0.07em] transition-colors group-hover:text-text sm:text-[0.62rem] ${
+                  className={`font-mono text-[0.52rem] font-bold tracking-[0.07em] transition-colors group-hover:text-text sm:text-[0.72rem] ${
                     active || over ? "text-cyan" : "text-mute"
                   }`}
                 >
@@ -1825,7 +1825,7 @@ export default function CrtHome() {
                   ref={(el) => {
                     socketRefs.current[i] = el;
                   }}
-                  className={`relative h-7 w-9 rounded-[6px] border border-line/80 bg-[linear-gradient(180deg,#161e28,#070b10)] transition-shadow sm:h-8 sm:w-10 ${socketShadow}`}
+                  className={`relative h-7 w-9 rounded-[6px] border border-line/80 bg-[linear-gradient(180deg,#161e28,#070b10)] transition-shadow sm:h-9 sm:w-11 ${socketShadow}`}
                 >
                   <span
                     aria-hidden
@@ -1834,17 +1834,17 @@ export default function CrtHome() {
                   {/* neutral slot (left, longer) */}
                   <span
                     aria-hidden
-                    className="absolute left-[0.72rem] top-[0.38rem] h-[9px] w-[3px] rounded-[1px] bg-[#010305] shadow-[inset_0_1px_0_rgba(255,255,255,.08),0_0_0_0.5px_rgba(255,255,255,.14)] sm:left-[0.78rem] sm:top-[0.46rem] sm:h-[10.5px] sm:w-[3.5px]"
+                    className="absolute left-[0.72rem] top-[0.38rem] h-[9px] w-[3px] rounded-[1px] bg-[#010305] shadow-[inset_0_1px_0_rgba(255,255,255,.08),0_0_0_0.5px_rgba(255,255,255,.14)] sm:left-[0.88rem] sm:top-[0.52rem] sm:h-[12px] sm:w-[3.5px]"
                   />
                   {/* hot slot (right, shorter) */}
                   <span
                     aria-hidden
-                    className="absolute right-[0.72rem] top-[0.5rem] h-[7px] w-[3px] rounded-[1px] bg-[#010305] shadow-[inset_0_1px_0_rgba(255,255,255,.08),0_0_0_0.5px_rgba(255,255,255,.14)] sm:right-[0.78rem] sm:top-[0.6rem] sm:h-[8.5px] sm:w-[3.5px]"
+                    className="absolute right-[0.72rem] top-[0.5rem] h-[7px] w-[3px] rounded-[1px] bg-[#010305] shadow-[inset_0_1px_0_rgba(255,255,255,.08),0_0_0_0.5px_rgba(255,255,255,.14)] sm:right-[0.88rem] sm:top-[0.62rem] sm:h-[10px] sm:w-[3.5px]"
                   />
                   {/* ground hole */}
                   <span
                     aria-hidden
-                    className="absolute bottom-[0.34rem] left-1/2 size-[4.5px] -translate-x-1/2 rounded-full bg-[#010305] shadow-[inset_0_1px_0_rgba(255,255,255,.08),0_0_0_0.5px_rgba(255,255,255,.14)] sm:bottom-[0.4rem]"
+                    className="absolute bottom-[0.34rem] left-1/2 size-[4.5px] -translate-x-1/2 rounded-full bg-[#010305] shadow-[inset_0_1px_0_rgba(255,255,255,.08),0_0_0_0.5px_rgba(255,255,255,.14)] sm:bottom-[0.45rem]"
                   />
                 </span>
                 {blocked ? (
