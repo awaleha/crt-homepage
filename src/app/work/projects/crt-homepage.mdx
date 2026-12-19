@@ -121,7 +121,7 @@ second and the plug drops straight down a little.
 
 the tv has a small library of generated sound effects: slap smacks, static, the power
 switch click, plug in and plug out thunks, an electric zap, a flame whoosh, a heavy
-lever clunk, and a glass break. they are plain audio
+lever clunk, a plasma power-up swell, and a glass break. they are plain audio
 elements preloaded once, and every play path checks a mute flag first. mute lives in
 local storage, along with the last outlet, though the homepage always starts unplugged
 on home.
@@ -135,10 +135,11 @@ rotation away from wherever the screen was hit, then back. both respect
 `prefers-reduced-motion`; the channel changes immediately and no shove runs.
 
 the rest is css and svg: scanlines, vignette, noise, a radial ambient glow tinted to
-the current channel, a sticky note that changes colour with the channel and hides an
-industrial lever switch beneath it (drop the plug on the note and it burns from the
-bottom up, revealing the switch; pull the orange disconnect lever down ninety degrees
-and it lands with a heavy clunk, then locks until reset); a canvas favicon whose little
+the current channel, a sticky note that changes colour with the channel and hides a
+plasma breaker lever beneath it (drop the plug on the note and it burns from the
+bottom up, revealing the switch; it starts dead, with the plasma blade and lights off.
+swing the lever down and it clunks, then the blade ignites with a power-up swell;
+swing it back up and it clunks again and goes dark); a canvas favicon whose little
 screen matches the
 current channel, and the cable routed as one stroked path measured with a
 `ResizeObserver`. a few smaller rituals sit
