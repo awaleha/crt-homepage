@@ -49,21 +49,18 @@ export function crtFaviconUrl(accent: string | null): string {
   const ctx = canvas.getContext("2d");
   if (!ctx) return "/favicon.png";
 
-  // casing: rounded tube, no buttons or details
-  const casing = ctx.createLinearGradient(0, 8, 0, 56);
+  // casing: large rounded tube filling the icon, no buttons or details
+  const casing = ctx.createLinearGradient(0, 6, 0, 58);
   casing.addColorStop(0, "#2c3542");
   casing.addColorStop(0.45, "#1a212b");
   casing.addColorStop(1, "#0e131a");
-  roundRect(ctx, 4, 8, 56, 48, 10);
+  roundRect(ctx, 1, 6, 62, 52, 8);
   ctx.fillStyle = casing;
   ctx.fill();
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = "rgba(255,255,255,0.14)";
-  ctx.stroke();
 
   // screen: tinted to the live channel colour, or dark when the set is off
-  roundRect(ctx, 9.5, 13.5, 45, 34, 4.5);
-  const screen = ctx.createRadialGradient(32, 26.5, 1.5, 32, 30.5, 30);
+  roundRect(ctx, 6, 10.5, 52, 39, 4.5);
+  const screen = ctx.createRadialGradient(32, 25.3, 1.5, 32, 30, 34);
   if (base) {
     screen.addColorStop(0, mix(base, 255, 0.55));
     screen.addColorStop(0.55, base);
