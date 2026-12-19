@@ -86,129 +86,44 @@ export const projects: Project[] = [
   },
 ];
 
-export type GalleryImage = {
+export type GalleryPhoto = {
   src: string;
   alt: string;
-  caption: string;
-  width: number;
-  height: number;
+  caption?: string;
 };
 
 export const gallery = {
   title: "gallery",
-  images: [
+  // always the first two photos, with captions
+  fixed: [
     {
       src: "/images/gallery/stygai-tower.jpg",
       alt: "the homelab tower",
       caption: "stygai, the tower",
-      width: 1500,
-      height: 749,
     },
     {
       src: "/images/gallery/oldtown.jpg",
       alt: "the workstation",
       caption: "oldtown, the workstation",
-      width: 387,
-      height: 516,
     },
-    {
-      src: "/images/gallery/awale.jpg",
-      alt: "portrait of Awale",
-      caption: "awale, 2021",
-      width: 818,
-      height: 613,
-    },
-    {
-      src: "/images/gallery/img_4056.jpg",
-      alt: "photo",
-      caption: "2026",
-      width: 1200,
-      height: 1600,
-    },
-    {
-      src: "/images/gallery/img_6226.jpg",
-      alt: "photo",
-      caption: "2025",
-      width: 1600,
-      height: 1067,
-    },
-    {
-      src: "/images/gallery/img_1678.jpg",
-      alt: "photo",
-      caption: "2025",
-      width: 1200,
-      height: 1600,
-    },
-    {
-      src: "/images/gallery/img_1983.jpg",
-      alt: "photo",
-      caption: "2025",
-      width: 1600,
-      height: 1200,
-    },
-    {
-      src: "/images/gallery/img_0610.jpg",
-      alt: "photo",
-      caption: "2024",
-      width: 1200,
-      height: 1600,
-    },
-    {
-      src: "/images/gallery/img_5413.jpg",
-      alt: "photo",
-      caption: "2021",
-      width: 1067,
-      height: 1600,
-    },
-    {
-      src: "/images/gallery/img_5412.jpg",
-      alt: "photo",
-      caption: "2021",
-      width: 1067,
-      height: 1600,
-    },
-    {
-      src: "/images/gallery/img_4153.jpg",
-      alt: "photo",
-      caption: "2021",
-      width: 1200,
-      height: 1600,
-    },
-    {
-      src: "/images/gallery/005007240017.jpg",
-      alt: "photo",
-      caption: "2025",
-      width: 1061,
-      height: 1600,
-    },
-    {
-      src: "/images/gallery/16107599_1488872577820359_322571038_o.jpg",
-      alt: "photo",
-      caption: "2025",
-      width: 1600,
-      height: 1069,
-    },
-    {
-      src: "/images/gallery/5bdd6df2-1aac-42a0-83a3-1738904269de.jpg",
-      alt: "photo",
-      caption: "2025",
-      width: 1200,
-      height: 1600,
-    },
-    {
-      src: "/images/gallery/7f74227f-e564-40f2-a1bf-8e1a944240d9.jpg",
-      alt: "photo",
-      caption: "2025",
-      width: 1200,
-      height: 1600,
-    },
-    {
-      src: "/images/gallery/img_2464.jpg",
-      alt: "photo",
-      caption: "2025",
-      width: 720,
-      height: 1280,
-    },
+  ] satisfies GalleryPhoto[],
+  // fallback pool until /images/gallery/manifest.json loads (the manifest lives in
+  // the private crt-assets repo and is the real pool: every photo except the two fixed)
+  pool: [
+    "awale.jpg",
+    "img_4056.jpg",
+    "img_6226.jpg",
+    "img_1678.jpg",
+    "img_1983.jpg",
+    "img_0610.jpg",
+    "img_5413.jpg",
+    "img_5412.jpg",
+    "img_4153.jpg",
+    "005007240017.jpg",
+    "16107599_1488872577820359_322571038_o.jpg",
+    "5bdd6df2-1aac-42a0-83a3-1738904269de.jpg",
+    "7f74227f-e564-40f2-a1bf-8e1a944240d9.jpg",
+    "img_2464.jpg",
   ],
 };
 

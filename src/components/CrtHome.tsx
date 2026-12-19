@@ -13,10 +13,18 @@ import {
 import { setCrtFavicon } from "@/lib/favicon";
 import { storiesFromTicker, type StoryItem, type StoryView } from "@/lib/status";
 import { BootstrapPanel, OfflinePanel, useSystemStatus } from "@/components/status";
-import { about, friends, gallery, projects, type Project } from "@/resources/content";
+import {
+  about,
+  friends,
+  gallery,
+  projects,
+  type GalleryPhoto,
+  type Project,
+} from "@/resources/content";
 import { POWER_VIDEOS } from "@/resources/videos";
 
 const NOISE_BG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`;
+const SCANLINES_BG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='3'%3E%3Crect width='4' height='1' fill='%23000000' fill-opacity='0.4'/%3E%3C/svg%3E")`;
 
 const CLIP_COUNT = 3;
 const CLIP_MS = 150;
@@ -67,7 +75,7 @@ const WORK_COLORS = [
 const CHANNEL_POD_CLASS =
   "crt-channel-pod flex shrink-0 items-center justify-center rounded-[1.5rem] border border-line bg-[linear-gradient(180deg,#1a212b,#0b1016)] p-3 shadow-[0_20px_40px_-18px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)]";
 
-function channelCount(source: OutletKey, stories: StoryView[]) {
+function channelCount(source: OutletKey, stories: StoryView[], galleryCount: number) {
   switch (source) {
     case "home":
       return Math.max(stories.length, 1);
@@ -78,8 +86,22 @@ function channelCount(source: OutletKey, stories: StoryView[]) {
     case "friends":
       return friends.apps.length;
     case "gallery":
-      return gallery.images.length;
+      return Math.max(galleryCount, 1);
   }
+}
+
+const GALLERY_PICKS = 5;
+
+function pickRandomPhotos(pool: string[], count: number): string[] {
+  const copy = [...pool];
+  const picked: string[] = [];
+  const take = Math.min(count, copy.length);
+  for (let i = 0; i < take; i += 1) {
+    const j = i + Math.floor(Math.random() * (copy.length - i));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+    picked.push(copy[i]);
+  }
+  return picked;
 }
 
 function channelColor(source: OutletKey, index: number, stories: StoryView[]) {
@@ -1042,6 +1064,7 @@ export default function CrtHome() {
   const [videoMode, setVideoMode] = useState(false);
   const [videoIndex, setVideoIndex] = useState(0);
   const [videoPaused, setVideoPaused] = useState(false);
+  const [galleryPicks, setGalleryPicks] = useState<string[]>([]);
   const [buttonArc, setButtonArc] = useState<ButtonArc | null>(null);
   const clipRef = useRef(0);
   const idRef = useRef(0);
@@ -1087,6 +1110,7 @@ export default function CrtHome() {
   const breakAudiosRef = useRef<HTMLAudioElement[]>([]);
   const plugAudiosRef = useRef<{ in: HTMLAudioElement; out: HTMLAudioElement } | null>(null);
   const mutedRef = useRef(false);
+  const galleryPoolRef = useRef<string[]>(gallery.pool);
   const reducedMotionRef = useRef(false);
   const osdTimerRef = useRef<number | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -1102,7 +1126,31 @@ export default function CrtHome() {
       }, UPDATE_MESSAGE_MS);
     }, UPDATE_BLINK_MS);
   }, []);
-  const status = useSystemStatus(showUpdateNotice);
+  const rerollGallery = useCallback(() => {
+    setGalleryPicks(pickRandomPhotos(galleryPoolRef.current, GALLERY_PICKS));
+  }, []);
+  useEffect(() => {
+    rerollGallery();
+    let cancelled = false;
+    fetch("/images/gallery/manifest.json", { cache: "no-cache" })
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`manifest ${res.status}`))))
+      .then((data: unknown) => {
+        if (cancelled || !Array.isArray(data)) return;
+        const names = data.filter((n): n is string => typeof n === "string" && n.length > 0);
+        if (names.length === 0) return;
+        galleryPoolRef.current = names;
+        rerollGallery();
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [rerollGallery]);
+  const handleFreshSnapshot = useCallback(() => {
+    showUpdateNotice();
+    rerollGallery();
+  }, [showUpdateNotice, rerollGallery]);
+  const status = useSystemStatus(handleFreshSnapshot);
   const stories =
     status.kind === "live" || status.kind === "snapshot"
       ? storiesFromTicker(status.data.ticker)
@@ -1112,14 +1160,20 @@ export default function CrtHome() {
 
   const activeOutlet = plugOutlet ?? lastOutletRef.current;
   const source = OUTLETS[activeOutlet].key;
-  const totalChannels = channelCount(source, stories);
+  const galleryPhotos: GalleryPhoto[] = [
+    ...gallery.fixed,
+    ...galleryPicks.map((name) => ({
+      src: `/images/gallery/${name}`,
+      alt: "photo",
+    })),
+  ];
+  const totalChannels = channelCount(source, stories, galleryPhotos.length);
   const channel = Math.min(channelIndex, totalChannels - 1);
   const story = source === "home" ? (stories[channel] ?? null) : null;
   const item = story ? story.items[Math.min(itemIndex, story.items.length - 1)] : null;
   const project = source === "work" ? projects[channel] : null;
   const friendApp = source === "friends" ? friends.apps[channel] : null;
-  const photo = source === "gallery" ? gallery.images[channel] : null;
-  const ch = String(channel + 1).padStart(2, "0");
+  const photo = source === "gallery" ? (galleryPhotos[channel] ?? null) : null;
   const accent = channelColor(source, channel, stories);
   const nextIdx = transition ? transition.to : (channel + 1) % totalChannels;
   const nextColor = channelColor(source, nextIdx, stories);
@@ -1487,6 +1541,11 @@ export default function CrtHome() {
       } else if (source === "about") {
         if (channel === 0) setAboutPaused((p) => !p);
         if (Math.random() < 1 / 5) setAboutFlipped((f) => !f);
+      } else if (source === "gallery") {
+        // fresh random five; if one of the fixed photos is up, jump to the first random
+        // one so the slap visibly changes the picture
+        rerollGallery();
+        if (channel < gallery.fixed.length) setChannelIndex(gallery.fixed.length);
       }
       playSlap();
       if (el) {
@@ -1510,6 +1569,7 @@ export default function CrtHome() {
       on,
       inVideoChannel,
       handleVideoSlap,
+      rerollGallery,
       playSlap,
       playBreak,
     ],
@@ -2308,7 +2368,7 @@ export default function CrtHome() {
             : source === "friends" && friendApp
               ? `friends, channel ${channel + 1} of ${totalChannels}, ${friendApp.name}, ${friendApp.status}. ${friendApp.description} hosted at ${friendApp.host}.`
               : source === "gallery" && photo
-                ? `gallery, photo ${channel + 1} of ${totalChannels}: ${photo.caption}`
+                ? `gallery, photo ${channel + 1} of ${totalChannels}${photo.caption ? `: ${photo.caption}` : ""}`
                 : "";
   const liveText = broken
     ? "tv broken. the channel button resets it after 20 seconds."
@@ -2775,7 +2835,7 @@ export default function CrtHome() {
               aria-label={screenButton ? "slap the tv screen" : undefined}
               aria-keyshortcuts={screenButton ? "s" : undefined}
               title="slap it"
-              className={`relative aspect-[4/3] cursor-pointer overflow-hidden rounded-[1.5rem] border-[5px] border-[#04070a] bg-[radial-gradient(120%_120%_at_50%_38%,#0d141c_0%,#070b10_68%,#030508_100%)] shadow-[inset_0_0_60px_18px_rgba(0,0,0,.75)] [container-type:inline-size] sm:rounded-[1.9rem] sm:border-[7px] ${
+              className={`relative aspect-[4/3] cursor-pointer overflow-hidden rounded-[1.1125rem] border-[5px] border-[#04070a] bg-[radial-gradient(120%_120%_at_50%_38%,#0d141c_0%,#070b10_68%,#030508_100%)] shadow-[inset_0_0_60px_18px_rgba(0,0,0,.75)] [container-type:inline-size] sm:rounded-[1.1375rem] sm:border-[7px] ${
                 powerMode ? "crt-power-screen" : ""
               }`}
             >
@@ -2840,17 +2900,13 @@ export default function CrtHome() {
                   }
                 >
                   <div
-                    className={`relative z-10 flex items-center justify-between font-mono text-[0.6rem] font-bold uppercase tracking-[0.16em] sm:text-[0.72rem] ${
+                    className={`relative z-10 flex items-center justify-end font-mono text-[0.6rem] font-bold uppercase tracking-[0.16em] sm:text-[0.72rem] ${
                       photo ? "text-white" : ""
                     }`}
                   >
                     <span
-                      style={photo ? undefined : { textShadow: "0 0 8px rgba(255,255,255,.35)" }}
-                    >
-                      ch {ch}
-                    </span>
-                    <span
                       className={`flex items-center gap-2 ${photo ? "text-white/90" : "text-ink/90"}`}
+                      style={photo ? undefined : { textShadow: "0 0 8px rgba(255,255,255,.35)" }}
                     >
                       <span
                         aria-hidden
@@ -2938,9 +2994,13 @@ export default function CrtHome() {
                     {source === "gallery" && photo ? (
                       <div className="flex min-h-0 flex-1 flex-col justify-end">
                         <div className="flex items-end justify-between gap-3 font-mono text-[0.6rem] font-bold uppercase tracking-[0.1em] text-white/95 sm:text-[0.72rem]">
-                          <span className="rounded-[3px] bg-black/45 px-2 py-1 backdrop-blur-[2px]">
-                            {photo.caption}
-                          </span>
+                          {photo.caption ? (
+                            <span className="rounded-[3px] bg-black/45 px-2 py-1 backdrop-blur-[2px]">
+                              {photo.caption}
+                            </span>
+                          ) : (
+                            <span aria-hidden />
+                          )}
                           <span className="rounded-[3px] bg-black/45 px-2 py-1 tabular-nums backdrop-blur-[2px]">
                             {channel + 1} / {totalChannels}
                           </span>
@@ -2974,7 +3034,8 @@ export default function CrtHome() {
               {/* CRT overlays */}
               <div
                 aria-hidden
-                className="pointer-events-none absolute inset-0 z-20 bg-[repeating-linear-gradient(0deg,rgba(0,0,0,0.4)_0px,rgba(0,0,0,0.4)_1px,transparent_1px,transparent_3px)]"
+                className="pointer-events-none absolute inset-0 z-20"
+                style={{ backgroundImage: SCANLINES_BG, backgroundSize: "4px 3px" }}
               />
               <div
                 aria-hidden
