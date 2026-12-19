@@ -706,7 +706,6 @@ export default function CrtHome() {
   const swingRef = useRef({ angle: 0, vel: 0.9 });
   const breakerEventsRef = useRef<number[]>([]);
   const prevOnRef = useRef(false);
-  const resetBtnRef = useRef<HTMLButtonElement>(null);
   const slapAudiosRef = useRef<HTMLAudioElement[]>([]);
   const staticAudioRef = useRef<HTMLAudioElement | null>(null);
   const clickAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -734,6 +733,7 @@ export default function CrtHome() {
   const energized = plugged && stripOn && !tripped;
   const on = tvOn && energized;
   const lit = (on && !broken) || collapse;
+  const resetReady = broken !== null && showReset;
   const osdLabel =
     source === "home" && story
       ? story.label
@@ -1422,17 +1422,6 @@ export default function CrtHome() {
   }, [broken]);
 
   useEffect(() => {
-    if (!showReset) return;
-    resetBtnRef.current?.animate(
-      [
-        { transform: "translateY(38px)", opacity: 0 },
-        { transform: "translateY(0)", opacity: 1 },
-      ],
-      { duration: 420, easing: "cubic-bezier(0.2, 0.9, 0.3, 1.15)" },
-    );
-  }, [showReset]);
-
-  useEffect(() => {
     if (!slide) return;
     const id = window.setTimeout(() => setSlide(null), SLIDE_MS);
     return () => window.clearTimeout(id);
@@ -1601,7 +1590,7 @@ export default function CrtHome() {
         : !tvOn
           ? "tv off."
           : broken
-            ? "tv broken. a reset button appears after 20 seconds."
+            ? "tv broken. the power button resets it after 20 seconds."
             : source === "home" && story && item
               ? `home, channel ${channel + 1} of ${totalChannels}, ${story.label}: ${item.label} ${item.value}${item.unit ?? ""}. ${item.note ?? story.sentence ?? ""}`
               : source === "work" && project
@@ -2163,30 +2152,62 @@ export default function CrtHome() {
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    toggleTvPower();
+                    if (resetReady) resetTV();
+                    else toggleTvPower();
                   }}
-                  aria-label={tvOn ? "turn tv off" : "turn tv on"}
-                  aria-pressed={tvOn}
-                  title={tvOn ? "turn tv off" : "turn tv on"}
-                  className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-full border border-[#3f3d38] bg-[linear-gradient(180deg,#34322f,#151413)] shadow-[inset_0_1px_2px_rgba(0,0,0,.75),0_1px_0_rgba(255,255,255,.14)] transition-colors hover:border-[#6b2b2b] active:translate-y-[1px] sm:size-7"
+                  aria-label={
+                    resetReady
+                      ? "reset tv"
+                      : broken
+                        ? "tv broken"
+                        : tvOn
+                          ? "turn tv off"
+                          : "turn tv on"
+                  }
+                  aria-pressed={broken ? undefined : tvOn}
+                  title={
+                    resetReady
+                      ? "reset tv"
+                      : broken
+                        ? "tv broken"
+                        : tvOn
+                          ? "turn tv off"
+                          : "turn tv on"
+                  }
+                  className={`grid size-6 shrink-0 place-items-center rounded-full border transition-colors active:translate-y-[1px] sm:size-7 ${
+                    resetReady
+                      ? "cursor-pointer border-[#7f1d1d] bg-[radial-gradient(circle_at_35%_28%,#ff6b5e_0%,#e02424_55%,#991b1b_100%)] text-white shadow-[0_3px_0_#450a0a,0_0_14px_rgba(248,113,113,.65),inset_0_1px_0_rgba(255,255,255,.35)] hover:brightness-110"
+                      : `${broken ? "cursor-default" : "cursor-pointer"} border-[#3f3d38] bg-[linear-gradient(180deg,#34322f,#151413)] shadow-[inset_0_1px_2px_rgba(0,0,0,.75),0_1px_0_rgba(255,255,255,.14)] hover:border-[#6b2b2b]`
+                  }`}
                 >
-                  <svg
-                    viewBox="0 0 24 24"
-                    aria-hidden
-                    className={`size-3.5 transition-colors sm:size-4 ${
-                      on
-                        ? "text-[#ff6b5e] drop-shadow-[0_0_4px_rgba(255,107,94,.75)]"
-                        : "text-mute/50"
-                    }`}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M12 3v9" />
-                    <path d="M18.2 6.8a8.4 8.4 0 1 1-12.4 0" />
-                  </svg>
+                  {resetReady ? (
+                    <svg
+                      viewBox="0 0 24 24"
+                      aria-hidden
+                      className="size-3.5 sm:size-4"
+                      fill="currentColor"
+                    >
+                      <path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.1A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+                    </svg>
+                  ) : (
+                    <svg
+                      viewBox="0 0 24 24"
+                      aria-hidden
+                      className={`size-3.5 transition-colors sm:size-4 ${
+                        on && !broken
+                          ? "text-[#ff6b5e] drop-shadow-[0_0_4px_rgba(255,107,94,.75)]"
+                          : "text-mute/50"
+                      }`}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M12 3v9" />
+                      <path d="M18.2 6.8a8.4 8.4 0 1 1-12.4 0" />
+                    </svg>
+                  )}
                 </button>
               </div>
             </div>
@@ -2216,29 +2237,6 @@ export default function CrtHome() {
                   />
                 ))}
               </div>
-            ) : null}
-
-            {showReset ? (
-              <button
-                ref={resetBtnRef}
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  resetTV();
-                }}
-                aria-label="reset tv"
-                title="reset tv"
-                className="absolute bottom-full left-1/2 z-40 mb-2 flex size-12 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full border border-[#7f1d1d] bg-[radial-gradient(circle_at_35%_28%,#ff6b5e_0%,#e02424_55%,#991b1b_100%)] text-white shadow-[0_3px_0_#450a0a,0_0_22px_rgba(248,113,113,.55),inset_0_1px_0_rgba(255,255,255,.4)] transition-transform hover:scale-105 active:translate-y-[2px] sm:size-14"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  className="size-6 sm:size-7"
-                  fill="currentColor"
-                  aria-hidden
-                >
-                  <path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.1A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
-                </svg>
-              </button>
             ) : null}
           </div>
 
