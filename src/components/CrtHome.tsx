@@ -20,6 +20,7 @@ const CLIP_MS = 150;
 const COLLAPSE_MS = 520;
 const SLIDE_MS = 340;
 const SNAP_RADIUS = 72;
+const PLUG_START_DROP = 150;
 const IDLE_MS = 45000;
 const BREAKER_WINDOW_MS = 4000;
 const BREAKER_EVENTS = 5;
@@ -585,13 +586,28 @@ function AboutContact({ onCopy }: { onCopy: (label: string, value: string) => vo
   );
 }
 
-function StickyNote({ color, compact = false }: { color: string; compact?: boolean }) {
+function StickyNote({
+  color,
+  compact = false,
+  burning = false,
+  active = true,
+}: {
+  color: string;
+  compact?: boolean;
+  burning?: boolean;
+  active?: boolean;
+}) {
   const hand = {
     fontFamily: "'Caveat', 'Segoe Print', 'Bradley Hand', cursive",
     textShadow: "0 0 0.6px rgba(185,28,28,.6)",
   };
   return (
-    <div className={`select-none -rotate-[5deg] ${compact ? "w-32" : "w-44"}`}>
+    <div
+      data-sticky-note={active ? "1" : undefined}
+      className={`select-none -rotate-[5deg] ${compact ? "w-32" : "w-44"} ${
+        burning ? "crt-note-burn" : ""
+      }`}
+    >
       <div
         className="relative"
         style={{
@@ -654,8 +670,62 @@ function StickyNote({ color, compact = false }: { color: string; compact?: boole
               boxShadow: "-3px -3px 6px rgba(0,0,0,.25)",
             }}
           />
+          {burning ? (
+            <div aria-hidden className="crt-note-flame pointer-events-none absolute inset-0 z-10" />
+          ) : null}
         </div>
       </div>
+    </div>
+  );
+}
+
+type PsShape = "triangle" | "circle" | "square" | "cross";
+
+function PsGlyph({ shape }: { shape: PsShape }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden
+      className="size-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {shape === "triangle" ? <path d="M12 4.5 19.5 18.5h-15z" /> : null}
+      {shape === "circle" ? <circle cx="12" cy="12" r="7.2" /> : null}
+      {shape === "square" ? <rect x="5" y="5" width="14" height="14" rx="1.2" /> : null}
+      {shape === "cross" ? <path d="M6 6l12 12M18 6 6 18" /> : null}
+    </svg>
+  );
+}
+
+function PsKeypad({ onKey }: { onKey: () => void }) {
+  const buttons: Array<{ label: string; color: string; shape: PsShape }> = [
+    { label: "triangle", color: "#5ef2b8", shape: "triangle" },
+    { label: "circle", color: "#ff5d73", shape: "circle" },
+    { label: "square", color: "#ff8fd0", shape: "square" },
+    { label: "x", color: "#6fb2ff", shape: "cross" },
+  ];
+  return (
+    <div className="grid grid-cols-2 gap-1.5 rounded-[0.7rem] border border-line bg-[linear-gradient(180deg,#1a212b,#0b1016)] p-2 shadow-[0_14px_30px_-14px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)]">
+      {buttons.map((b) => (
+        <button
+          key={b.label}
+          type="button"
+          aria-label={b.label}
+          title={b.label}
+          onClick={(e) => {
+            e.stopPropagation();
+            onKey();
+          }}
+          className="grid size-8 cursor-pointer place-items-center rounded-[7px] border border-[#3f3d38] bg-[linear-gradient(180deg,#34322f,#151413)] shadow-[inset_0_1px_2px_rgba(0,0,0,.75),0_1px_0_rgba(255,255,255,.14)] transition-transform hover:brightness-125 active:translate-y-[1px] sm:size-9"
+          style={{ color: b.color }}
+        >
+          <PsGlyph shape={b.shape} />
+        </button>
+      ))}
     </div>
   );
 }
@@ -686,6 +756,11 @@ export default function CrtHome() {
   const [flash, setFlash] = useState(0);
   const [surge, setSurge] = useState(0);
   const [screensaver, setScreensaver] = useState(false);
+  const [noteClicks, setNoteClicks] = useState(0);
+  const [noteFallen, setNoteFallen] = useState(false);
+  const [notePos, setNotePos] = useState({ x: 0, y: 0 });
+  const [noteBurning, setNoteBurning] = useState(false);
+  const [noteGone, setNoteGone] = useState(false);
   const [collapse, setCollapse] = useState(false);
   const [wires, setWires] = useState<WirePaths | null>(null);
   const clipRef = useRef(0);
@@ -719,6 +794,18 @@ export default function CrtHome() {
   const slapAudiosRef = useRef<HTMLAudioElement[]>([]);
   const staticAudioRef = useRef<HTMLAudioElement | null>(null);
   const zapAudioRef = useRef<HTMLAudioElement | null>(null);
+  const paperAudiosRef = useRef<HTMLAudioElement[]>([]);
+  const flameAudioRef = useRef<HTMLAudioElement | null>(null);
+  const keyAudiosRef = useRef<HTMLAudioElement[]>([]);
+  const noteDragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+    moved: boolean;
+  } | null>(null);
+  const noteBurnTimerRef = useRef<number | null>(null);
   const clickAudioRef = useRef<HTMLAudioElement | null>(null);
   const breakAudiosRef = useRef<HTMLAudioElement[]>([]);
   const plugAudiosRef = useRef<{ in: HTMLAudioElement; out: HTMLAudioElement } | null>(null);
@@ -777,6 +864,38 @@ export default function CrtHome() {
     if (mutedRef.current) return;
     const audio = zapAudioRef.current;
     if (!audio) return;
+    try {
+      audio.currentTime = 0;
+      void audio.play().catch(() => {});
+    } catch {}
+  }, []);
+
+  const playPaper = useCallback(() => {
+    if (mutedRef.current) return;
+    const list = paperAudiosRef.current;
+    if (list.length === 0) return;
+    const audio = list[Math.floor(Math.random() * list.length)];
+    try {
+      audio.currentTime = 0;
+      void audio.play().catch(() => {});
+    } catch {}
+  }, []);
+
+  const playFlame = useCallback(() => {
+    if (mutedRef.current) return;
+    const audio = flameAudioRef.current;
+    if (!audio) return;
+    try {
+      audio.currentTime = 0;
+      void audio.play().catch(() => {});
+    } catch {}
+  }, []);
+
+  const playKey = useCallback(() => {
+    if (mutedRef.current) return;
+    const list = keyAudiosRef.current;
+    if (list.length === 0) return;
+    const audio = list[Math.floor(Math.random() * list.length)];
     try {
       audio.currentTime = 0;
       void audio.play().catch(() => {});
@@ -888,6 +1007,9 @@ export default function CrtHome() {
         staticAudioRef.current,
         zapAudioRef.current,
         clickAudioRef.current,
+        ...paperAudiosRef.current,
+        flameAudioRef.current,
+        ...keyAudiosRef.current,
         plugAudiosRef.current?.in ?? null,
         plugAudiosRef.current?.out ?? null,
       ];
@@ -1037,7 +1159,7 @@ export default function CrtHome() {
         setWorkPage((p) => (p + 1) % 3);
       } else if (source === "about") {
         if (channel === 0) setAboutPaused((p) => !p);
-        if (Math.random() < 1 / 3) setAboutFlipped((f) => !f);
+        if (Math.random() < 1 / 5) setAboutFlipped((f) => !f);
       }
       playSlap();
       if (el) {
@@ -1086,6 +1208,72 @@ export default function CrtHome() {
       setSlide(null);
     }
     setTvOn(!tvOn);
+  };
+
+  const clickNote = () => {
+    if (noteGone || noteBurning) return;
+    playPaper();
+    if (noteFallen) return;
+    const next = noteClicks + 1;
+    setNoteClicks(next);
+    if (next >= 5) {
+      setNotePos({
+        x: Math.max(12, Math.min(window.innerWidth - 188, window.innerWidth / 2 - 88)),
+        y: Math.max(12, window.innerHeight - 172),
+      });
+      setNoteFallen(true);
+    }
+  };
+
+  const burnNote = useCallback(() => {
+    if (noteBurning || noteGone) return;
+    setNoteBurning(true);
+    playFlame();
+    if (noteBurnTimerRef.current) window.clearTimeout(noteBurnTimerRef.current);
+    noteBurnTimerRef.current = window.setTimeout(() => {
+      setNoteBurning(false);
+      setNoteGone(true);
+    }, 900);
+  }, [noteBurning, noteGone, playFlame]);
+
+  const onNotePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!noteFallen || noteBurning || noteGone || e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    noteDragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: notePos.x,
+      origY: notePos.y,
+      moved: false,
+    };
+  };
+
+  const onNotePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const meta = noteDragRef.current;
+    if (!meta || meta.pointerId !== e.pointerId) return;
+    const dx = e.clientX - meta.startX;
+    const dy = e.clientY - meta.startY;
+    if (!meta.moved) {
+      if (Math.hypot(dx, dy) < 4) return;
+      meta.moved = true;
+    }
+    setNotePos({
+      x: Math.max(8, Math.min(window.innerWidth - 180, meta.origX + dx)),
+      y: Math.max(8, Math.min(window.innerHeight - 168, meta.origY + dy)),
+    });
+  };
+
+  const onNotePointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const meta = noteDragRef.current;
+    if (!meta || meta.pointerId !== e.pointerId) return;
+    noteDragRef.current = null;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {}
+    if (!meta.moved) clickNote();
   };
 
   const nearestOutlet = (clientX: number, clientY: number) => {
@@ -1283,6 +1471,27 @@ export default function CrtHome() {
     dragPosRef.current = null;
     setDragging(false);
     setDragOver(null);
+    if (!cancelled && !noteGone && !noteBurning) {
+      const notes = [...document.querySelectorAll<HTMLElement>("[data-sticky-note]")];
+      const hitNote = notes.some((el) => {
+        const r = el.getBoundingClientRect();
+        return (
+          r.width > 0 &&
+          r.height > 0 &&
+          e.clientX >= r.left &&
+          e.clientX <= r.right &&
+          e.clientY >= r.top &&
+          e.clientY <= r.bottom
+        );
+      });
+      if (hitNote) {
+        burnNote();
+        kickSwing(meta.vx / 500);
+        setPlugOutlet(null);
+        setPlugFree({ x, y });
+        return;
+      }
+    }
     if (within && OUTLETS[near.index].key === "friends") {
       rejectFriends();
       swingRef.current.angle = 0;
@@ -1359,6 +1568,7 @@ export default function CrtHome() {
       media.removeEventListener("change", apply);
       if (osdTimerRef.current) window.clearTimeout(osdTimerRef.current);
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+      if (noteBurnTimerRef.current) window.clearTimeout(noteBurnTimerRef.current);
     };
   }, []);
 
@@ -1382,6 +1592,22 @@ export default function CrtHome() {
     z.preload = "auto";
     z.volume = 0.9;
     zapAudioRef.current = z;
+    paperAudiosRef.current = [1, 2].map((n) => {
+      const p = new Audio(`/mock/sounds/paper-${n}.wav`);
+      p.preload = "auto";
+      p.volume = 0.8;
+      return p;
+    });
+    const fl = new Audio("/mock/sounds/flame.wav");
+    fl.preload = "auto";
+    fl.volume = 0.85;
+    flameAudioRef.current = fl;
+    keyAudiosRef.current = [1, 2, 3, 4].map((n) => {
+      const k = new Audio(`/mock/sounds/key-${n}.wav`);
+      k.preload = "auto";
+      k.volume = 0.8;
+      return k;
+    });
     breakAudiosRef.current = [1, 2, 3].map((n) => {
       const bk = new Audio(`/mock/sounds/break-${n}.wav`);
       bk.preload = "auto";
@@ -1430,7 +1656,7 @@ export default function CrtHome() {
         plugTop = plugFree.y;
       } else {
         plugLeft = sizeSock.left - root.left - 2;
-        plugTop = sizeSock.top - root.top + 3 + 26;
+        plugTop = sizeSock.top - root.top + 3 + PLUG_START_DROP;
       }
       setWires(buildWirePaths(plugLeft, plugTop, layout));
     };
@@ -1920,9 +2146,23 @@ export default function CrtHome() {
 
       <div className="relative z-10 flex flex-1 px-4 py-6 sm:px-8">
         <div className="relative m-auto flex w-full max-w-[54rem] flex-col items-center gap-6 sm:flex-row sm:items-end sm:justify-center sm:gap-3">
-          {/* sticky note on the wall to the left of the tv, tinted to the channel color */}
-          <div className="pointer-events-none absolute right-full top-16 z-20 mr-8 hidden xl:block">
-            <StickyNote color={accent} />
+          {/* sticky note + keypad on the wall to the left of the tv */}
+          <div className="absolute right-full top-16 z-20 mr-8 hidden flex-col items-center gap-4 xl:flex">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                clickNote();
+              }}
+              disabled={noteGone || noteBurning}
+              aria-label="sticky note"
+              className={`cursor-pointer border-0 bg-transparent p-0 ${
+                noteFallen || noteGone ? "pointer-events-none invisible" : ""
+              }`}
+            >
+              <StickyNote color={accent} burning={noteBurning} active={!noteFallen && !noteGone} />
+            </button>
+            <PsKeypad onKey={playKey} />
           </div>
 
           {/* TV set */}
@@ -2246,8 +2486,27 @@ export default function CrtHome() {
 
           {/* one-button remote + compact sticky note on mobile */}
           <div className="flex shrink-0 items-center justify-center gap-5 sm:contents">
-            <div className="pointer-events-none shrink-0 sm:hidden">
-              <StickyNote color={accent} compact />
+            <div className="flex shrink-0 flex-col items-center gap-3 sm:hidden">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  clickNote();
+                }}
+                disabled={noteGone || noteBurning}
+                aria-label="sticky note"
+                className={`cursor-pointer border-0 bg-transparent p-0 ${
+                  noteFallen || noteGone ? "pointer-events-none invisible" : ""
+                }`}
+              >
+                <StickyNote
+                  color={accent}
+                  compact
+                  burning={noteBurning}
+                  active={!noteFallen && !noteGone}
+                />
+              </button>
+              <PsKeypad onKey={playKey} />
             </div>
             <div className="flex shrink-0 items-center justify-center rounded-[1.5rem] border border-line bg-[linear-gradient(180deg,#1a212b,#0b1016)] p-3 shadow-[0_20px_40px_-18px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)]">
               <button
@@ -2294,6 +2553,32 @@ export default function CrtHome() {
           aria-hidden
           className="crt-surge-room pointer-events-none fixed inset-0 z-[55]"
         />
+      ) : null}
+
+      {noteFallen && !noteGone ? (
+        <div
+          role="button"
+          tabIndex={0}
+          aria-label="sticky note"
+          onPointerDown={onNotePointerDown}
+          onPointerMove={onNotePointerMove}
+          onPointerUp={onNotePointerUp}
+          onPointerCancel={onNotePointerUp}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              clickNote();
+            }
+          }}
+          className="fixed z-[80] cursor-grab touch-none active:cursor-grabbing"
+          style={{
+            left: notePos.x,
+            top: notePos.y,
+            animation: "crt-note-drop 0.45s cubic-bezier(0.25, 0.8, 0.35, 1) both",
+          }}
+        >
+          <StickyNote color={accent} burning={noteBurning} />
+        </div>
       ) : null}
 
       {toast ? (
