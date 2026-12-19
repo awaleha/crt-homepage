@@ -122,7 +122,7 @@ have read as a bug.
 
 ## sound, glass, and motion
 
-the tv has a small library of generated sound effects: slap thuds, static, the power
+the tv has a small library of generated sound effects: slap smacks, static, the power
 switch click, plug in and plug out thunks, and a glass break. they are plain audio
 elements preloaded once, and every play path checks a mute flag first. mute lives in
 local storage, along with the last outlet, though the homepage always starts unplugged
@@ -133,9 +133,9 @@ over the old channel while the channel state changes, so the order is always sta
 channel, glitch, ending channel. they are images rather than video elements, so mobile
 browsers never draw playback controls over the glass or take over the audio session;
 the page also asks for an ambient audio session so its sounds mix with whatever else is
-playing. the slap tilt is a 100ms Web Animations API rotation away from wherever the
-screen was hit, then back. both respect `prefers-reduced-motion`; the channel changes
-immediately and no tilt runs.
+playing. the slap shove is a 260ms Web Animations API translation and rotation away
+from wherever the screen was hit, then back. both respect `prefers-reduced-motion`;
+the channel changes immediately and no shove runs.
 
 the rest is css and svg: scanlines, vignette, noise, a radial ambient glow tinted to
 the current channel, a sticky note that changes colour with the channel, and the cable
@@ -173,7 +173,7 @@ sample data in the code, not presented as live telemetry.
   nav bar, and that is the point: the site is a place, not a menu.
 - **audio is opt out, not forced.** sounds are short, preloaded, and muted globally from
   one corner button that remembers the choice.
-- **motion is optional.** glitch clips, slap tilt, tape wiggle, vertical hold, the
+- **motion is optional.** glitch clips, slap shove, tape wiggle, vertical hold, the
   power-off collapse, the idle logo, plug swing, and the hint pulse all have a
   reduced-motion path.
 - **no component library.** the whole thing is native elements, a few small

@@ -972,17 +972,34 @@ export default function CrtHome() {
           fracY = Math.min(1, Math.max(0, (point.clientY - rect.top) / rect.height));
         }
         if (!reducedMotionRef.current) {
-          // slap left side -> tilt right, slap right side -> tilt left; harder toward the edges
+          // slap left side -> shove and tilt right, slap right side -> left; harder toward the edges
           const side = frac < 0.5 ? 1 : -1;
-          const deg = side * (1.4 + Math.abs(frac - 0.5) * 2 * 1.6);
+          const edge = Math.abs(frac - 0.5) * 2;
+          const deg = side * (2.4 + edge * 2.8);
+          const shove = side * (5 + edge * 6);
           tiltRef.current?.cancel();
           tiltRef.current = el.animate(
             [
-              { transform: "rotate(0deg)" },
-              { transform: `rotate(${deg.toFixed(2)}deg)`, offset: 0.4 },
-              { transform: "rotate(0deg)" },
+              { transform: "translate(0px, 0px) rotate(0deg)" },
+              {
+                transform: `translate(${(shove * 0.9).toFixed(1)}px, 2px) rotate(${(deg * 0.95).toFixed(2)}deg)`,
+                offset: 0.18,
+              },
+              {
+                transform: `translate(${(-shove * 0.4).toFixed(1)}px, -1px) rotate(${(-deg * 0.38).toFixed(2)}deg)`,
+                offset: 0.44,
+              },
+              {
+                transform: `translate(${(shove * 0.18).toFixed(1)}px, 1px) rotate(${(deg * 0.17).toFixed(2)}deg)`,
+                offset: 0.64,
+              },
+              {
+                transform: `translate(${(-shove * 0.06).toFixed(1)}px, 0px) rotate(${(-deg * 0.06).toFixed(2)}deg)`,
+                offset: 0.82,
+              },
+              { transform: "translate(0px, 0px) rotate(0deg)" },
             ],
-            { duration: 100, easing: "ease-out" },
+            { duration: 260, easing: "ease-out" },
           );
         }
       }
