@@ -2060,22 +2060,22 @@ export default function CrtHome() {
         </button>
       ) : null}
 
-      {/* sticky note covering the keypad, tucked low and far from the tv on desktop */}
-      <div className="absolute left-2 top-[44%] z-20 hidden xl:block">
-        <div className="relative flex h-[156px] w-44 items-center justify-center">
-          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-            <PsKeypad onKey={playKey} />
-          </div>
-          {!noteGone ? (
-            <div className="relative z-10">
-              <StickyNote color={accent} burning={noteBurning} />
-            </div>
-          ) : null}
-        </div>
-      </div>
-
       <div className="relative z-10 flex flex-1 px-4 py-6 sm:px-8">
         <div className="relative m-auto flex w-full max-w-[54rem] flex-col items-center gap-6 sm:flex-row sm:items-end sm:justify-center sm:gap-3">
+          {/* sticky note covering the keypad, docked beside the tv on desktop */}
+          <div className="crt-note-dock absolute top-[200px] z-20 hidden xl:block">
+            <div className="relative flex h-[156px] w-44 items-center justify-center">
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+                <PsKeypad onKey={playKey} />
+              </div>
+              {!noteGone ? (
+                <div className="relative z-10">
+                  <StickyNote color={accent} burning={noteBurning} />
+                </div>
+              ) : null}
+            </div>
+          </div>
+
           {/* TV set */}
           <div
             ref={tvRef}

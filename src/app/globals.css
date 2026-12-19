@@ -508,6 +508,9 @@
     filter: drop-shadow(0 0 7px rgba(248, 113, 113, 0.8));
   }
 }
+.crt-note-dock {
+  right: calc(100% + clamp(12px, 50vw - 624px, 206px));
+}
 .crt-root :where(button, a, [role="button"]):focus-visible {
   outline: 2px solid var(--color-cyan);
   outline-offset: 3px;
