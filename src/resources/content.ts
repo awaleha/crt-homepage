@@ -89,26 +89,12 @@ export const projects: Project[] = [
 export type GalleryPhoto = {
   src: string;
   alt: string;
-  caption?: string;
 };
 
 export const gallery = {
   title: "gallery",
-  // always the first two photos, with captions
-  fixed: [
-    {
-      src: "/images/gallery/stygai-tower.jpg",
-      alt: "the homelab tower",
-      caption: "stygai, the tower",
-    },
-    {
-      src: "/images/gallery/oldtown.jpg",
-      alt: "the workstation",
-      caption: "oldtown, the workstation",
-    },
-  ] satisfies GalleryPhoto[],
   // fallback pool until /images/gallery/manifest.json loads (the manifest lives in
-  // the private crt-assets repo and is the real pool: every photo except the two fixed)
+  // the private crt-assets repo and is the real pool)
   pool: [
     "awale.jpg",
     "img_4056.jpg",

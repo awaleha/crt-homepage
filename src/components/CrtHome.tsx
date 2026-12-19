@@ -8,7 +8,6 @@ import {
   useState,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
-  type RefObject,
 } from "react";
 import { setCrtFavicon } from "@/lib/favicon";
 import { storiesFromTicker, type StoryItem, type StoryView } from "@/lib/status";
@@ -47,17 +46,8 @@ const UPDATE_MESSAGE_MS = 3600;
 const POWER_MUSIC_VOLUME = 0.08;
 const BREAKER_WINDOW_MS = 4000;
 const BREAKER_EVENTS = 5;
-const IDLE_WORDS = ["awale", "hassan", "him"];
-const LOGO_COLORS = [
-  "var(--color-cyan)",
-  "var(--color-green)",
-  "var(--color-amber)",
-  "var(--color-violet)",
-  "var(--color-warn)",
-];
-
 const OUTLETS = [
-  { key: "home", label: "home" },
+  { key: "home", label: "stygai" },
   { key: "work", label: "work" },
   { key: "about", label: "about" },
   { key: "friends", label: "friends" },
@@ -92,17 +82,15 @@ function channelCount(source: OutletKey, stories: StoryView[], galleryCount: num
 }
 
 const GALLERY_PICKS = 5;
+const GALLERY_DECK_KEY = "crt-gallery-deck";
 
-function pickRandomPhotos(pool: string[], count: number): string[] {
+function shufflePhotos(pool: string[]): string[] {
   const copy = [...pool];
-  const picked: string[] = [];
-  const take = Math.min(count, copy.length);
-  for (let i = 0; i < take; i += 1) {
-    const j = i + Math.floor(Math.random() * (copy.length - i));
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
     [copy[i], copy[j]] = [copy[j], copy[i]];
-    picked.push(copy[i]);
   }
-  return picked;
+  return copy;
 }
 
 function channelColor(source: OutletKey, index: number, stories: StoryView[]) {
@@ -254,97 +242,6 @@ function routedPath(pts: Array<[number, number]>, radius: number) {
   const last = pts[pts.length - 1];
   d += ` L ${last[0].toFixed(1)} ${last[1].toFixed(1)}`;
   return d;
-}
-
-function IdleLogo({
-  hostRef,
-  accent,
-}: { hostRef: RefObject<HTMLDivElement | null>; accent: string }) {
-  const logoRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const logo = logoRef.current;
-    const host = hostRef.current;
-    if (!logo || !host) return;
-    let colorIdx = Math.max(0, LOGO_COLORS.indexOf(accent));
-    logo.style.color = LOGO_COLORS[colorIdx] ?? LOGO_COLORS[0];
-    let wordIdx = 0;
-    logo.textContent = IDLE_WORDS[wordIdx];
-    let maxX = Math.max(0, host.clientWidth - logo.offsetWidth);
-    let maxY = Math.max(0, host.clientHeight - logo.offsetHeight);
-    let x = maxX / 2;
-    let y = maxY / 2;
-    const speed = 110;
-    const ratio = 0.76;
-    let vx = (Math.random() < 0.5 ? -1 : 1) * speed * ratio;
-    let vy = (Math.random() < 0.5 ? -1 : 1) * speed * Math.sqrt(1 - ratio * ratio);
-    logo.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-
-    const ro = new ResizeObserver(() => {
-      maxX = Math.max(0, host.clientWidth - logo.offsetWidth);
-      maxY = Math.max(0, host.clientHeight - logo.offsetHeight);
-    });
-    ro.observe(host);
-
-    let raf = 0;
-    let last = performance.now();
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
-      last = now;
-      x += vx * dt;
-      y += vy * dt;
-      let hitX = false;
-      let hitY = false;
-      if (x <= 0) {
-        x = 0;
-        vx = Math.abs(vx);
-        hitX = true;
-      } else if (x >= maxX) {
-        x = maxX;
-        vx = -Math.abs(vx);
-        hitX = true;
-      }
-      if (y <= 0) {
-        y = 0;
-        vy = Math.abs(vy);
-        hitY = true;
-      } else if (y >= maxY) {
-        y = maxY;
-        vy = -Math.abs(vy);
-        hitY = true;
-      }
-      if (hitX || hitY) {
-        wordIdx = (wordIdx + 1) % IDLE_WORDS.length;
-        logo.textContent = IDLE_WORDS[wordIdx];
-        maxX = Math.max(0, host.clientWidth - logo.offsetWidth);
-        maxY = Math.max(0, host.clientHeight - logo.offsetHeight);
-        x = Math.min(Math.max(x, 0), maxX);
-        y = Math.min(Math.max(y, 0), maxY);
-      }
-      if (hitX && hitY) {
-        colorIdx = (colorIdx + 1) % LOGO_COLORS.length;
-        logo.style.color = LOGO_COLORS[colorIdx];
-      }
-      logo.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-    };
-  }, [hostRef, accent]);
-
-  return (
-    <div
-      ref={logoRef}
-      aria-hidden
-      className="pointer-events-none absolute left-0 top-0 z-[18] select-none whitespace-nowrap font-display text-[1.05rem] font-bold tracking-tight opacity-90 sm:text-2xl"
-      style={{ textShadow: "0 0 16px currentColor", willChange: "transform" }}
-    >
-      awale
-    </div>
-  );
 }
 
 type WireLayout = {
@@ -1061,6 +958,8 @@ export default function CrtHome() {
   const [leverAnim, setLeverAnim] = useState<LeverAnim | null>(null);
   const [powerMode, setPowerMode] = useState(false);
   const [powerPulse, setPowerPulse] = useState(0);
+  const [powerShine, setPowerShine] = useState(0);
+  const [exploded, setExploded] = useState(false);
   const [bolt, setBolt] = useState<BoltGeo | null>(null);
   const [videoMode, setVideoMode] = useState(false);
   const [videoIndex, setVideoIndex] = useState(0);
@@ -1100,6 +999,8 @@ export default function CrtHome() {
   const powerUpAudioRef = useRef<HTMLAudioElement | null>(null);
   const arcAudioRef = useRef<HTMLAudioElement | null>(null);
   const musicAudioRef = useRef<HTMLAudioElement | null>(null);
+  const repelAudioRef = useRef<HTMLAudioElement | null>(null);
+  const explosionAudioRef = useRef<HTMLAudioElement | null>(null);
   const leverBusyRef = useRef(false);
   const leverDownRef = useRef(false);
   const leverPowerTimerRef = useRef<number | null>(null);
@@ -1113,7 +1014,9 @@ export default function CrtHome() {
   const breakAudiosRef = useRef<HTMLAudioElement[]>([]);
   const plugAudiosRef = useRef<{ in: HTMLAudioElement; out: HTMLAudioElement } | null>(null);
   const mutedRef = useRef(false);
+  const audioCutRef = useRef(false);
   const galleryPoolRef = useRef<string[]>(gallery.pool);
+  const galleryDeckRef = useRef<string[]>([]);
   const reducedMotionRef = useRef(false);
   const osdTimerRef = useRef<number | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -1129,11 +1032,34 @@ export default function CrtHome() {
       }, UPDATE_MESSAGE_MS);
     }, UPDATE_BLINK_MS);
   }, []);
-  const rerollGallery = useCallback(() => {
-    setGalleryPicks(pickRandomPhotos(galleryPoolRef.current, GALLERY_PICKS));
+  const saveGalleryDeck = useCallback(() => {
+    try {
+      window.sessionStorage.setItem(GALLERY_DECK_KEY, JSON.stringify(galleryDeckRef.current));
+    } catch {}
   }, []);
+  // draw the next set of 5 from the visit's shuffled deck so no photo repeats
+  // within a visit until the whole pool is used up (then a fresh deck starts)
+  const rerollGallery = useCallback(() => {
+    const pool = galleryPoolRef.current;
+    if (pool.length === 0) return;
+    const allowed = new Set(pool);
+    let deck = galleryDeckRef.current.filter((n) => allowed.has(n));
+    if (deck.length < GALLERY_PICKS) deck = shufflePhotos(pool);
+    const picks = deck.slice(0, Math.min(GALLERY_PICKS, deck.length));
+    galleryDeckRef.current = deck.slice(picks.length);
+    saveGalleryDeck();
+    setGalleryPicks(picks);
+  }, [saveGalleryDeck]);
   useEffect(() => {
-    rerollGallery();
+    try {
+      const saved = window.sessionStorage.getItem(GALLERY_DECK_KEY);
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          galleryDeckRef.current = parsed.filter((n): n is string => typeof n === "string");
+        }
+      }
+    } catch {}
     let cancelled = false;
     fetch("/images/gallery/manifest.json", { cache: "no-cache" })
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`manifest ${res.status}`))))
@@ -1142,18 +1068,16 @@ export default function CrtHome() {
         const names = data.filter((n): n is string => typeof n === "string" && n.length > 0);
         if (names.length === 0) return;
         galleryPoolRef.current = names;
-        rerollGallery();
+        const allowed = new Set(names);
+        galleryDeckRef.current = galleryDeckRef.current.filter((n) => allowed.has(n));
+        saveGalleryDeck();
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [rerollGallery]);
-  const handleFreshSnapshot = useCallback(() => {
-    showUpdateNotice();
-    rerollGallery();
-  }, [showUpdateNotice, rerollGallery]);
-  const status = useSystemStatus(handleFreshSnapshot);
+  }, [saveGalleryDeck]);
+  const status = useSystemStatus(showUpdateNotice);
   const stories =
     status.kind === "live" || status.kind === "snapshot"
       ? storiesFromTicker(status.data.ticker)
@@ -1163,13 +1087,10 @@ export default function CrtHome() {
 
   const activeOutlet = plugOutlet ?? lastOutletRef.current;
   const source = OUTLETS[activeOutlet].key;
-  const galleryPhotos: GalleryPhoto[] = [
-    ...gallery.fixed,
-    ...galleryPicks.map((name) => ({
-      src: `/images/gallery/${name}`,
-      alt: "photo",
-    })),
-  ];
+  const galleryPhotos: GalleryPhoto[] = galleryPicks.map((name) => ({
+    src: `/images/gallery/${name}`,
+    alt: "photo",
+  }));
   const totalChannels = channelCount(source, stories, galleryPhotos.length);
   const channel = Math.min(channelIndex, totalChannels - 1);
   const story = source === "home" ? (stories[channel] ?? null) : null;
@@ -1196,7 +1117,7 @@ export default function CrtHome() {
         : OUTLETS[activeOutlet].label;
 
   const playSlap = useCallback(() => {
-    if (mutedRef.current) return;
+    if (mutedRef.current || audioCutRef.current) return;
     const list = slapAudiosRef.current;
     if (list.length === 0) return;
     const audio = list[Math.floor(Math.random() * list.length)];
@@ -1206,8 +1127,18 @@ export default function CrtHome() {
     } catch {}
   }, []);
 
+  const playRepel = useCallback(() => {
+    if (mutedRef.current || audioCutRef.current) return;
+    const audio = repelAudioRef.current;
+    if (!audio) return;
+    try {
+      audio.currentTime = 0;
+      void audio.play().catch(() => {});
+    } catch {}
+  }, []);
+
   const playStatic = useCallback(() => {
-    if (mutedRef.current) return;
+    if (mutedRef.current || audioCutRef.current) return;
     const audio = staticAudioRef.current;
     if (!audio) return;
     try {
@@ -1217,7 +1148,7 @@ export default function CrtHome() {
   }, []);
 
   const playZap = useCallback(() => {
-    if (mutedRef.current) return;
+    if (mutedRef.current || audioCutRef.current) return;
     const audio = zapAudioRef.current;
     if (!audio) return;
     try {
@@ -1227,7 +1158,7 @@ export default function CrtHome() {
   }, []);
 
   const playFlame = useCallback(() => {
-    if (mutedRef.current) return;
+    if (mutedRef.current || audioCutRef.current) return;
     const audio = flameAudioRef.current;
     if (!audio) return;
     try {
@@ -1237,7 +1168,7 @@ export default function CrtHome() {
   }, []);
 
   const playLever = useCallback(() => {
-    if (mutedRef.current) return;
+    if (mutedRef.current || audioCutRef.current) return;
     const audio = leverAudioRef.current;
     if (!audio) return;
     try {
@@ -1247,7 +1178,7 @@ export default function CrtHome() {
   }, []);
 
   const playPowerUp = useCallback(() => {
-    if (mutedRef.current) return;
+    if (mutedRef.current || audioCutRef.current) return;
     const audio = powerUpAudioRef.current;
     if (!audio) return;
     try {
@@ -1257,7 +1188,7 @@ export default function CrtHome() {
   }, []);
 
   const playArc = useCallback(() => {
-    if (mutedRef.current) return;
+    if (mutedRef.current || audioCutRef.current) return;
     const audio = arcAudioRef.current;
     if (!audio) return;
     try {
@@ -1267,7 +1198,7 @@ export default function CrtHome() {
   }, []);
 
   const playBreak = useCallback(() => {
-    if (mutedRef.current) return;
+    if (mutedRef.current || audioCutRef.current) return;
     const list = breakAudiosRef.current;
     if (list.length === 0) return;
     const audio = list[Math.floor(Math.random() * list.length)];
@@ -1278,7 +1209,7 @@ export default function CrtHome() {
   }, []);
 
   const playClick = useCallback(() => {
-    if (mutedRef.current) return;
+    if (mutedRef.current || audioCutRef.current) return;
     const audio = clickAudioRef.current;
     if (!audio) return;
     try {
@@ -1288,7 +1219,7 @@ export default function CrtHome() {
   }, []);
 
   const playPlug = useCallback((kind: "in" | "out") => {
-    if (mutedRef.current) return;
+    if (mutedRef.current || audioCutRef.current) return;
     const audio = plugAudiosRef.current?.[kind];
     if (!audio) return;
     try {
@@ -1371,6 +1302,8 @@ export default function CrtHome() {
         leverAudioRef.current,
         powerUpAudioRef.current,
         arcAudioRef.current,
+        repelAudioRef.current,
+        explosionAudioRef.current,
         plugAudiosRef.current?.in ?? null,
         plugAudiosRef.current?.out ?? null,
       ];
@@ -1383,6 +1316,64 @@ export default function CrtHome() {
       }
     }
   }, []);
+
+  const silenceAudio = useCallback(() => {
+    const all: Array<HTMLAudioElement | null> = [
+      musicAudioRef.current,
+      ...slapAudiosRef.current,
+      ...breakAudiosRef.current,
+      staticAudioRef.current,
+      zapAudioRef.current,
+      clickAudioRef.current,
+      flameAudioRef.current,
+      leverAudioRef.current,
+      powerUpAudioRef.current,
+      arcAudioRef.current,
+      repelAudioRef.current,
+      plugAudiosRef.current?.in ?? null,
+      plugAudiosRef.current?.out ?? null,
+    ];
+    for (const audio of all) {
+      if (!audio) continue;
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+      } catch {}
+    }
+    const v = videoRef.current;
+    if (v) {
+      try {
+        v.pause();
+      } catch {}
+    }
+  }, []);
+
+  const explodeTV = useCallback(() => {
+    if (audioCutRef.current) return;
+    audioCutRef.current = true;
+    setExploded(true);
+    setScreensaver(false);
+    setTransition(null);
+    setSlide(null);
+    setOsd(null);
+    setToast(null);
+    if (noticeTimerRef.current !== null) {
+      window.clearTimeout(noticeTimerRef.current);
+      noticeTimerRef.current = null;
+    }
+    setUpdateNotice(null);
+    setVideoPaused(true);
+    silenceAudio();
+    if (!mutedRef.current) {
+      const boom = explosionAudioRef.current;
+      if (boom) {
+        try {
+          boom.currentTime = 0;
+          void boom.play().catch(() => {});
+        } catch {}
+      }
+    }
+  }, [silenceAudio]);
 
   const copyContact = useCallback(async (label: string, value: string) => {
     let ok = true;
@@ -1438,7 +1429,9 @@ export default function CrtHome() {
         lastVideoSlapRef.current = 0;
         return;
       }
-      const to = (channel + delta + totalChannels) % totalChannels;
+      const isGallery = source === "gallery";
+      if (isGallery) rerollGallery();
+      const to = isGallery ? 0 : (channel + delta + totalChannels) % totalChannels;
       if (reducedMotionRef.current) {
         playStatic();
         freeHitsRef.current = 10;
@@ -1460,7 +1453,7 @@ export default function CrtHome() {
       setSlide(null);
       setTransition({ id: idRef.current, clip, to });
     },
-    [channel, totalChannels, transition, on, broken, inVideoChannel, playStatic],
+    [channel, totalChannels, transition, on, broken, inVideoChannel, source, rerollGallery, playStatic],
   );
 
   const changeItem = useCallback(
@@ -1506,7 +1499,15 @@ export default function CrtHome() {
 
   const slapTV = useCallback(
     (point?: { clientX: number; clientY: number }) => {
-      if (transition || broken || !on) return;
+      if (transition || broken || !on || exploded) return;
+      if (powerMode) {
+        // power mode: the slap bounces off — repel sound + a colourful shine, no tilt,
+        // no channel change, and the glass can never break
+        playRepel();
+        setPowerShine((n) => n + 1);
+        if (inVideoChannel) handleVideoSlap();
+        return;
+      }
       const el = tvRef.current;
       let frac = 0.5;
       let fracY = 0.4;
@@ -1559,10 +1560,7 @@ export default function CrtHome() {
         if (channel === 0) setAboutPaused((p) => !p);
         if (Math.random() < 1 / 5) setAboutFlipped((f) => !f);
       } else if (source === "gallery") {
-        // fresh random five; if one of the fixed photos is up, jump to the first random
-        // one so the slap visibly changes the picture
-        rerollGallery();
-        if (channel < gallery.fixed.length) setChannelIndex(gallery.fixed.length);
+        setChannelIndex((channel + 1) % totalChannels);
       }
       playSlap();
       if (el) {
@@ -1586,7 +1584,10 @@ export default function CrtHome() {
       on,
       inVideoChannel,
       handleVideoSlap,
-      rerollGallery,
+      totalChannels,
+      playRepel,
+      powerMode,
+      exploded,
       playSlap,
       playBreak,
     ],
@@ -1673,6 +1674,10 @@ export default function CrtHome() {
     } else {
       leverPowerTimerRef.current = window.setTimeout(() => {
         leverPowerTimerRef.current = null;
+        if (broken) {
+          explodeTV();
+          return;
+        }
         setTvOn(true);
         setPowerPulse((n) => n + 1);
         setPowerMode(true);
@@ -1684,7 +1689,7 @@ export default function CrtHome() {
       setLeverAnim(null);
       leverBusyRef.current = false;
     }, LEVER_THROW_MS);
-  }, [playLever, playPowerUp]);
+  }, [broken, explodeTV, playLever, playPowerUp]);
 
   const burnNote = useCallback(() => {
     if (noteBurning || noteGone) return;
@@ -1732,6 +1737,7 @@ export default function CrtHome() {
       setVideoMode(false);
       setVideoPaused(false);
       lastVideoSlapRef.current = 0;
+      if (OUTLETS[target].key === "gallery") rerollGallery();
       playPlug("in");
       try {
         window.localStorage.setItem("crt-outlet", OUTLETS[target].key);
@@ -1748,7 +1754,7 @@ export default function CrtHome() {
       }
       freeHitsRef.current = 10;
     },
-    [playPlug, registerPlugIn],
+    [playPlug, registerPlugIn, rerollGallery],
   );
 
   const selectOutlet = useCallback(
@@ -1925,6 +1931,9 @@ export default function CrtHome() {
       buttonArcTimerRef.current = null;
     }
     setPowerMode(false);
+    setPowerShine(0);
+    setExploded(false);
+    audioCutRef.current = false;
     setBolt(null);
     setButtonArc(null);
     setVideoMode(false);
@@ -2040,6 +2049,8 @@ export default function CrtHome() {
       const img = new Image();
       img.src = `/mock/glitch-${i}.webp`;
     }
+    const cloud = new Image();
+    cloud.src = "/mock/mushroom-cloud.jpg";
   }, []);
 
   // keep the favicon screen in step with the tv's current channel colour
@@ -2153,6 +2164,14 @@ export default function CrtHome() {
     arc.preload = "auto";
     arc.volume = 0.65;
     arcAudioRef.current = arc;
+    const rp = new Audio("/mock/sounds/repel-physical.wav");
+    rp.preload = "auto";
+    rp.volume = 0.9;
+    repelAudioRef.current = rp;
+    const ex = new Audio("/mock/sounds/explosion.mp3");
+    ex.preload = "auto";
+    ex.volume = 0.95;
+    explosionAudioRef.current = ex;
     const music = new Audio("/mock/sounds/power-mode.mp3");
     music.preload = "auto";
     music.loop = true;
@@ -2305,7 +2324,7 @@ export default function CrtHome() {
     return () => window.clearTimeout(id);
   }, [on, broken, reducedMotion]);
 
-  // idle screensaver: bouncing logo after a quiet minute, any input wakes the tv
+  // idle screensaver: scrolling stygai image after a quiet minute, any input wakes the tv
   useEffect(() => {
     if (!on || broken || reducedMotion || inVideoChannel) {
       setScreensaver(false);
@@ -2335,6 +2354,7 @@ export default function CrtHome() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (exploded && event.key !== "m" && event.key !== "M") return;
       const target = event.target as HTMLElement | null;
       if (
         target &&
@@ -2392,6 +2412,7 @@ export default function CrtHome() {
     transition,
     source,
     inVideoChannel,
+    exploded,
   ]);
 
   const incomingAnim = slide
@@ -2406,11 +2427,11 @@ export default function CrtHome() {
   const channelText = inVideoChannel
     ? `power channel, video ${videoIndex + 1} of ${POWER_VIDEOS.length}: ${activeVideo.title}, ${videoPaused ? "paused" : "playing"}. slap to ${videoPaused ? "play" : "pause"}, double slap to restart, white button for the next video.`
     : source === "home" && story && item
-      ? `home, channel ${channel + 1} of ${totalChannels}, ${story.label}: ${item.label} ${item.value}${item.unit ?? ""}. ${item.note ?? story.sentence ?? ""}`
+      ? `stygai, channel ${channel + 1} of ${totalChannels}, ${story.label}: ${item.label} ${item.value}${item.unit ?? ""}. ${item.note ?? story.sentence ?? ""}`
       : source === "home"
         ? status.kind === "offline"
           ? "status unreachable: no live link, no snapshot"
-          : "home, status unavailable"
+          : "stygai, status unavailable"
         : source === "work" && project
           ? `work, channel ${channel + 1} of ${totalChannels}, ${project.title}, screen ${workPage + 1} of 3: ${
               workPage === 0
@@ -2432,9 +2453,11 @@ export default function CrtHome() {
             : source === "friends" && friendApp
               ? `friends, channel ${channel + 1} of ${totalChannels}, ${friendApp.name}, ${friendApp.status}. ${friendApp.description} hosted at ${friendApp.host}.`
               : source === "gallery" && photo
-                ? `gallery, photo ${channel + 1} of ${totalChannels}${photo.caption ? `: ${photo.caption}` : ""}`
+                ? `gallery, photo ${channel + 1} of ${totalChannels}`
                 : "";
-  const liveText = broken
+  const liveText = exploded
+    ? "the tv exploded. press reset to start over."
+    : broken
     ? "tv broken. the channel button resets it after 20 seconds."
     : powerMode
       ? tvOn
@@ -2454,6 +2477,7 @@ export default function CrtHome() {
     <div
       ref={rootRef}
       data-crt-power-mode={powerMode ? "true" : "false"}
+      data-crt-exploded={exploded ? "true" : "false"}
       className="crt-root fixed inset-0 z-[100] flex select-none flex-col overflow-y-auto bg-ink text-text"
     >
       {/* ambient room glow from the current channel; fades out when the tv is off or broken */}
@@ -2560,8 +2584,12 @@ export default function CrtHome() {
                 }`}
               >
                 <span
-                  className={`font-mono text-[0.52rem] font-bold tracking-[0.07em] transition-colors group-hover:text-text sm:text-[0.72rem] ${
-                    active || over ? "text-cyan" : "text-mute"
+                  className={`font-mono text-[0.52rem] font-bold tracking-[0.07em] transition-colors sm:text-[0.72rem] ${
+                    item.key === "home"
+                      ? "text-green [text-shadow:0_0_8px_rgba(74,222,128,.9),0_0_16px_rgba(74,222,128,.55)] group-hover:text-green"
+                      : active || over
+                        ? "text-cyan"
+                        : "text-mute group-hover:text-text"
                   }`}
                 >
                   {item.label}
@@ -2964,7 +2992,7 @@ export default function CrtHome() {
                   }
                 >
                   <div
-                    className={`relative z-10 flex items-center justify-end font-mono text-[0.6rem] font-bold uppercase tracking-[0.16em] sm:text-[0.72rem] ${
+                    className={`relative z-10 flex items-center justify-start font-mono text-[0.6rem] font-bold uppercase tracking-[0.16em] sm:text-[0.72rem] ${
                       photo ? "text-white" : ""
                     }`}
                   >
@@ -3057,14 +3085,7 @@ export default function CrtHome() {
 
                     {source === "gallery" && photo ? (
                       <div className="flex min-h-0 flex-1 flex-col justify-end">
-                        <div className="flex items-end justify-between gap-3 font-mono text-[0.6rem] font-bold uppercase tracking-[0.1em] text-white/95 sm:text-[0.72rem]">
-                          {photo.caption ? (
-                            <span className="rounded-[3px] bg-black/45 px-2 py-1 backdrop-blur-[2px]">
-                              {photo.caption}
-                            </span>
-                          ) : (
-                            <span aria-hidden />
-                          )}
+                        <div className="flex items-end justify-end gap-3 font-mono text-[0.6rem] font-bold uppercase tracking-[0.1em] text-white/95 sm:text-[0.72rem]">
                           <span className="rounded-[3px] bg-black/45 px-2 py-1 tabular-nums backdrop-blur-[2px]">
                             {channel + 1} / {totalChannels}
                           </span>
@@ -3076,13 +3097,25 @@ export default function CrtHome() {
               </div>
 
               {screensaver && on && !broken && !transition ? (
-                <>
-                  <div
-                    aria-hidden
-                    className="pointer-events-none absolute inset-0 z-[17] bg-[#05080c]/90"
-                  />
-                  <IdleLogo hostRef={screenRef} accent={accent} />
-                </>
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 z-[17] overflow-hidden bg-[#05080c]"
+                >
+                  <div className="crt-saver-scroll absolute inset-x-0 top-0 flex flex-col">
+                    <img
+                      src="/images/gallery/stygai-tower.jpg"
+                      alt=""
+                      draggable={false}
+                      className="block w-full shrink-0 select-none"
+                    />
+                    <img
+                      src="/images/gallery/stygai-tower.jpg"
+                      alt=""
+                      draggable={false}
+                      className="block w-full shrink-0 select-none"
+                    />
+                  </div>
+                </div>
               ) : null}
 
               {broken ? <BrokenInternals broken={broken} /> : null}
@@ -3136,6 +3169,15 @@ export default function CrtHome() {
                   key={surge}
                   aria-hidden
                   className="crt-surge pointer-events-none absolute inset-0 z-[38]"
+                />
+              ) : null}
+
+              {powerMode && powerShine > 0 ? (
+                <div
+                  key={`power-shine-${powerShine}`}
+                  data-crt-power-shine
+                  aria-hidden
+                  className="crt-power-shine pointer-events-none absolute inset-0 z-[45]"
                 />
               ) : null}
 
@@ -3411,6 +3453,25 @@ export default function CrtHome() {
           className="pointer-events-none fixed bottom-5 left-1/2 z-[120] -translate-x-1/2 animate-[mock-fade_.18s_ease] rounded-full border border-line bg-panel/95 px-4 py-2 font-mono text-[0.68rem] font-bold uppercase tracking-[0.1em] text-text shadow-[0_10px_30px_-8px_rgba(0,0,0,.8)] backdrop-blur-sm"
         >
           {toast.text}
+        </div>
+      ) : null}
+
+      {exploded ? (
+        <div
+          aria-hidden
+          data-crt-explosion
+          className="fixed inset-0 z-[65] overflow-hidden bg-black"
+        >
+          <div className="crt-explosion-cloud absolute inset-0 bg-black">
+            <img
+              src="/mock/mushroom-cloud.jpg"
+              alt=""
+              draggable={false}
+              data-crt-explosion-cloud
+              className="crt-explosion-cloud-img block h-full w-full select-none object-cover"
+            />
+          </div>
+          <div className="crt-explosion-flash absolute inset-0 bg-white" />
         </div>
       ) : null}
     </div>
