@@ -32,7 +32,7 @@ function plugDims(sockW: number, sockH: number) {
 }
 const IDLE_MS = 45000;
 const SNAPSHOT_POLL_MS = 30000;
-const UPDATE_BLINK_MS = 10000;
+const UPDATE_BLINK_MS = 5000;
 const UPDATE_MESSAGE_MS = 3600;
 const BREAKER_WINDOW_MS = 4000;
 const BREAKER_EVENTS = 5;
@@ -2516,7 +2516,7 @@ export default function CrtHome() {
                 {updateNotice === "message" ? (
                   <span
                     role="status"
-                    className="crt-update-message pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-50 whitespace-nowrap font-mono text-[0.62rem] font-bold lowercase tracking-[0.06em] text-green"
+                    className="crt-update-message pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-50 whitespace-nowrap font-mono text-[0.88rem] font-bold lowercase tracking-[0.05em] text-white"
                   >
                     update!
                   </span>
